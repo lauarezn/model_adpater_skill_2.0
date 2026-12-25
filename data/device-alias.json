@@ -1,0 +1,137 @@
+{
+  "updated_at": "2026-12-15",
+  "note": "把实测/选型里的设备写法映射到 global-hardware.json 的规范 id；新增机型请补充 aliases 或 patterns",
+  "canonical": {
+    "ghw-12": {
+      "name": "Atlas800I A3 560T",
+      "note": ""
+    },
+    "ghw-15": {
+      "name": "Atlas800I A2 64GB",
+      "note": "实测数据未区分 32G/64G，默认按 64GB 对应"
+    },
+    "ghw-16": {
+      "name": "Atlas800I A2 32GB",
+      "note": ""
+    },
+    "ghw-18": {
+      "name": "Atlas300I A2 64GB",
+      "note": ""
+    },
+    "ghw-19": {
+      "name": "Atlas300I A2 32GB",
+      "note": ""
+    },
+    "ghw-21": {
+      "name": "Atlas 300V",
+      "note": ""
+    },
+    "ghw-22": {
+      "name": "Atlas 300V Pro",
+      "note": ""
+    },
+    "ghw-23": {
+      "name": "Atlas 300I Duo",
+      "note": ""
+    }
+  },
+  "aliases": {
+    "800ia3560t": {
+      "canonical_id": "ghw-12",
+      "confidence": "确认"
+    },
+    "800ia2280t": {
+      "canonical_id": "ghw-15",
+      "confidence": "推测",
+      "note": "实测未区分 32G/64G，默认按 64GB"
+    },
+    "800ia264g": {
+      "canonical_id": "ghw-15",
+      "confidence": "确认"
+    },
+    "800ia232g": {
+      "canonical_id": "ghw-16",
+      "confidence": "确认"
+    },
+    "a300ia264g": {
+      "canonical_id": "ghw-18",
+      "confidence": "确认"
+    },
+    "a300ia232g": {
+      "canonical_id": "ghw-19",
+      "confidence": "确认"
+    },
+    "300iduo": {
+      "canonical_id": "ghw-23",
+      "confidence": "确认"
+    },
+    "300v": {
+      "canonical_id": "ghw-21",
+      "confidence": "确认"
+    },
+    "300vpro": {
+      "canonical_id": "ghw-22",
+      "confidence": "确认"
+    }
+  },
+  "patterns": [
+    {
+      "match": "a300ia264g",
+      "canonical_id": "ghw-18",
+      "confidence": "确认"
+    },
+    {
+      "match": "a300ia232g",
+      "canonical_id": "ghw-19",
+      "confidence": "确认"
+    },
+    {
+      "match": "300idu",
+      "canonical_id": "ghw-23",
+      "confidence": "确认"
+    },
+    {
+      "match": "300vpro",
+      "canonical_id": "ghw-22",
+      "confidence": "确认"
+    },
+    {
+      "match": "300v",
+      "canonical_id": "ghw-21",
+      "confidence": "确认"
+    },
+    {
+      "match": "a3575",
+      "canonical_id": null,
+      "confidence": "无对应",
+      "note": "全球参数库暂无 575T 版本（现有 560T）"
+    },
+    {
+      "match": "a3560",
+      "canonical_id": "ghw-12",
+      "confidence": "推测"
+    },
+    {
+      "match": "800ia264g",
+      "canonical_id": "ghw-15",
+      "confidence": "确认"
+    },
+    {
+      "match": "800ia232g",
+      "canonical_id": "ghw-16",
+      "confidence": "确认"
+    },
+    {
+      "match": "a2280",
+      "canonical_id": "ghw-15",
+      "confidence": "推测",
+      "note": "实测未区分 32G/64G，默认按 64GB"
+    },
+    {
+      "match": "a2(280",
+      "canonical_id": "ghw-15",
+      "confidence": "推测",
+      "note": "实测未区分 32G/64G，默认按 64GB"
+    }
+  ]
+}

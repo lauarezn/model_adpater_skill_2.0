@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin - 昇腾大模型适配清单管理</title>
-  <link rel="stylesheet" href="/admin/css/admin.css?v=3">
+  <link rel="stylesheet" href="/admin/css/admin.css?v=5">
 </head>
 <body>
   <div class="sidebar">
@@ -14,10 +14,8 @@
       <div class="nav-group">
         <div class="nav-group-title" onclick="toggleNavGroup(this)">📂 模型管理 <span class="nav-arrow">▾</span></div>
         <div class="nav-group-items">
-          <a onclick="switchTab('models')">📋 昇腾已适配模型管理</a>
-          <a onclick="switchTab('acl-models')">🔬 小模型管理</a>
-          <a onclick="switchTab('mindie-models')">🧩 MindIE 管理</a>
-          <a onclick="switchTab('train-models')">📚 训练模型管理</a>
+          <a onclick="openAscendModelManager()">📋 昇腾模型适配管理</a>
+          <a onclick="switchTab('models-legacy')">📋 昇腾适配清单【测试中】</a>
           <a onclick="switchTab('global-models')">🌍 全球AI大模型管理</a>
         </div>
       </div>
@@ -30,6 +28,7 @@
         <div class="nav-group-title" onclick="toggleNavGroup(this)">📐 参数管理 <span class="nav-arrow">▾</span></div>
         <div class="nav-group-items">
           <a onclick="switchTab('model-params')">📐 全球AI模型参数</a>
+          <a onclick="switchTab('ascend-model-params')">🧩 昇腾模型适配清单-模型参数</a>
           <a onclick="switchTab('hardware-params')">🖥️ 全球硬件参数</a>
         </div>
       </div>
@@ -92,35 +91,42 @@
       </div>
     </div>
 
-    <!-- 模型管理 -->
+    <!-- 模型管理（与首页「昇腾模型适配清单」同源） -->
     <div class="section" id="section-models">
       <div class="card">
+        <h3>📋 昇腾模型适配管理</h3>
+        <p style="color:var(--text-secondary);margin-bottom:16px">数据与首页「昇腾模型适配清单」完全一致：大模型、小模型（ModelZoo PyTorch + GPL）、官方大模型。</p>
+        <div class="aa-admin-tabs" id="ascendAdminCategoryTabs"></div>
         <div class="search-bar">
-          <input type="text" id="modelSearch" placeholder="🔍 搜索模型名称、ID、开发者..." oninput="debouncedSearch()">
-          <select id="sourceFilter" onchange="searchModels()">
-            <option value="">全部来源</option>
+          <input type="text" id="modelSearch" placeholder="🔍 搜索模型名称、厂商、系列..." oninput="debouncedSearch()">
+          <select id="ascendAdminStatusFilter" onchange="searchModels()">
+            <option value="all">全部状态</option>
+            <option value="已适配">已适配</option>
+            <option value="待验证">待验证</option>
           </select>
-          <select id="categoryFilter2" onchange="searchModels()">
-            <option value="">全部分类</option>
+          <select id="ascendAdminTypeFilter" onchange="searchModels()">
+            <option value="all">全部类型</option>
+          </select>
+          <select id="ascendAdminVendorFilter" onchange="searchModels()">
+            <option value="all">全部厂商</option>
+          </select>
+          <select id="ascendAdminHardwareFilter" onchange="searchModels()">
+            <option value="all">全部硬件</option>
+          </select>
+          <select id="ascendAdminFrameworkFilter" onchange="searchModels()">
+            <option value="all">全部框架</option>
+          </select>
+          <select id="ascendAdminTiFilter" onchange="searchModels()">
+            <option value="all">推理/训练</option>
+            <option value="推理">推理</option>
+            <option value="训练">训练</option>
           </select>
           <button class="btn btn-danger btn-sm" onclick="batchDelete()">🗑️ 批量删除</button>
           <button class="btn btn-primary btn-sm" onclick="exportSelected()">📥 导出选中</button>
         </div>
         <div style="overflow-x: auto;">
           <table>
-            <thead>
-              <tr>
-                <th class="checkbox-col"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
-                <th>模型名称</th>
-                <th>链接</th>
-                <th>开发者</th>
-                <th>分类</th>
-                <th>状态</th>
-                <th>来源</th>
-                <th>硬件</th>
-                <th>操作</th>
-              </tr>
-            </thead>
+            <thead id="modelTableHead"></thead>
             <tbody id="modelTableBody"></tbody>
           </table>
         </div>
@@ -128,117 +134,59 @@
       </div>
     </div>
 
-    <!-- 小模型管理 -->
-    <div class="section" id="section-acl-models">
+    <!-- 昇腾适配清单【测试中】（与首页同源同筛选/排序） -->
+    <div class="section" id="section-models-legacy">
       <div class="card">
-        <h3>🔬 小模型清单管理</h3>
-        <p style="color:var(--text-secondary);margin-bottom:16px">管理 ACL_PyTorch（推理）和 PyTorch（训练）小模型数据</p>
+        <h3>📋 昇腾适配清单【测试中】管理</h3>
+        <p style="color:var(--text-secondary);margin-bottom:16px">与首页「📋 昇腾适配清单【测试中】」同源同筛选/排序（当前展示 <strong id="legacyModelCount">0</strong> 条）</p>
         <div class="search-bar">
-          <input type="text" id="aclSearch" placeholder="🔍 搜索模型名称、文件夹..." oninput="debouncedAclSearch()">
-          <select id="aclSourceFilter" onchange="searchAclModels()">
-            <option value="">全部来源</option>
-            <option value="built-in">内置</option>
-            <option value="contrib">社区</option>
+          <input type="text" id="legacyModelSearch" placeholder="🔍 搜索模型名称、开发者、标签..." oninput="debouncedLegacyModelSearch()">
+          <select id="legacyCategoryFilter" onchange="searchLegacyModels()">
+            <option value="all">全部分类</option>
           </select>
-          <select id="aclCategoryFilter" onchange="searchAclModels()">
-            <option value="">全部分类</option>
+          <select id="legacySupportFilter" onchange="searchLegacyModels()">
+            <option value="all">适配状态</option>
+            <option value="✅ 已支持">✅ 已支持</option>
+            <option value="🔵 实验性">🔵 实验性</option>
+            <option value="扩展兼容">扩展兼容</option>
           </select>
-          <select id="aclDataDirFilter" onchange="searchAclModels()">
-            <option value="">全部目录</option>
-            <option value="ACL_PyTorch">推理</option>
-            <option value="PyTorch">训练</option>
+          <select id="legacyHardwareFilter" onchange="searchLegacyModels()">
+            <option value="all">推荐硬件</option>
           </select>
+          <select id="legacyTagFilter" onchange="searchLegacyModels()">
+            <option value="all">全部标签</option>
+          </select>
+          <select id="legacySortFilter" onchange="legacyApplySortAndRender()">
+            <option value="default">综合排序</option>
+            <option value="popular">最受欢迎</option>
+            <option value="newest">最新创建</option>
+            <option value="updated">最近更新</option>
+          </select>
+          <button class="btn btn-danger btn-sm" onclick="legacyBatchDelete()">🗑️ 批量删除</button>
+          <button class="btn btn-primary btn-sm" onclick="legacyExportSelected()">📥 导出选中</button>
         </div>
         <div style="overflow-x: auto;">
           <table>
             <thead>
               <tr>
+                <th class="checkbox-col"><input type="checkbox" id="legacySelectAll" onchange="toggleSelectAllLegacy()"></th>
                 <th>模型名称</th>
-                <th>文件夹</th>
+                <th>开发者</th>
                 <th>分类</th>
+                <th>适配状态</th>
+                <th>架构</th>
                 <th>来源</th>
-                <th>目录</th>
-                <th>部署链接</th>
-              </tr>
-            </thead>
-            <tbody id="aclTableBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination" id="aclPagination"></div>
-      </div>
-    </div>
-
-    <!-- MindIE 模型管理 -->
-    <div class="section" id="section-mindie-models">
-      <div class="card">
-        <h3>🧩 MindIE 模型管理</h3>
-        <p style="color:var(--text-secondary);margin-bottom:16px">管理 MindIE 推理引擎支持的模型数据</p>
-        <div class="search-bar">
-          <input type="text" id="mindieSearch" placeholder="🔍 搜索模型名称、文件夹..." oninput="debouncedMindieSearch()">
-          <select id="mindieCategoryFilter" onchange="searchMindieModels()">
-            <option value="">全部分类</option>
-          </select>
-          <select id="mindieDataDirFilter" onchange="searchMindieModels()">
-            <option value="">全部目录</option>
-          </select>
-        </div>
-        <div style="overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>模型名称</th>
-                <th>文件夹</th>
-                <th>分类</th>
-                <th>来源</th>
-                <th>数据目录</th>
-                <th>部署链接</th>
-              </tr>
-            </thead>
-            <tbody id="mindieTableBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination" id="mindiePagination"></div>
-      </div>
-    </div>
-
-    <!-- 训练模型管理 -->
-    <div class="section" id="section-train-models">
-      <div class="card">
-        <h3>📚 训练模型管理</h3>
-        <p style="color:var(--text-secondary);margin-bottom:16px">管理昇腾大模型训练清单（基于 MindSpeed-MM 与 MindSpeed-LLM），对应首页「训练模型清单」。</p>
-        <div class="search-bar">
-          <input type="text" id="trainSearch" placeholder="🔍 搜索模型名称、框架、任务..." oninput="debouncedTrainSearch()">
-          <select id="trainFrameworkFilter" onchange="searchTrainModels()">
-            <option value="">全部框架</option>
-          </select>
-          <select id="trainCategoryFilter" onchange="searchTrainModels()">
-            <option value="">全部分类</option>
-          </select>
-          <select id="trainStatusFilter" onchange="searchTrainModels()">
-            <option value="">全部状态</option>
-          </select>
-          <button class="btn btn-primary btn-sm" onclick="addTrainModel()">➕ 新增模型</button>
-        </div>
-        <div style="overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>模型名称</th>
-                <th>参数量</th>
-                <th>任务</th>
-                <th>集群</th>
-                <th>精度</th>
                 <th>框架</th>
-                <th>状态</th>
-                <th>分类</th>
-                <th>来源</th>
+                <th>部署硬件</th>
+                <th>文档/备注</th>
+                <th>标签</th>
                 <th>操作</th>
               </tr>
             </thead>
-            <tbody id="trainTableBody"></tbody>
+            <tbody id="legacyModelTableBody"></tbody>
           </table>
         </div>
-        <div class="pagination" id="trainPagination"></div>
+        <div class="pagination" id="legacyModelPagination"></div>
       </div>
     </div>
 
@@ -252,8 +200,15 @@
         </div>
         <p style="margin-top:8px;font-size:0.8rem;color:var(--text-secondary)">⏰ 定时爬取已开启：每天 24:00（午夜 0 点）自动执行</p>
         <p style="margin-top:4px;font-size:0.8rem;color:var(--text-secondary)">⏰ 定时抓取全球AI大模型已开启：每天 00:00（午夜 12 点）自动执行</p>
-        <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;">
           <button class="btn btn-success" id="runCrawlerBtn" onclick="runCrawler()">▶️ 运行爬虫</button>
+          <button class="btn btn-warning" id="runCrawlerFullBtn" onclick="runCrawler(true)" title="按标签分区补抓，可覆盖约 2 万条，耗时明显更长">🧭 完整抓取（约2万条）</button>
+          <div style="display:inline-flex;align-items:center;gap:6px">
+            <select id="crawlerSourceSelect" style="min-width:130px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:0.8rem" onchange="document.getElementById('crawlerSourceBtn').disabled=!this.value">
+              <option value="">全部数据源</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="crawlerSourceBtn" onclick="runCrawlerWithSources()" disabled>🎯 爬取选中</button>
+          </div>
           <button class="btn btn-primary" onclick="refreshCrawlerStatus()">🔄 刷新状态</button>
         </div>
         <div class="progress-box" id="crawlerProgress" style="max-height:220px;overflow-y:auto;white-space:pre-wrap;font-family:monospace;font-size:0.75rem;">暂无爬虫日志</div>
@@ -266,18 +221,28 @@
 
       <div class="card">
         <h3>📋 爬取配置</h3>
+        <p style="color:var(--text-secondary);font-size:0.8rem;margin-bottom:12px">数据源与 URL 可增删改，保存后在下一次爬取时生效；“启用”关闭后该数据源不会被爬取。</p>
+        <div class="search-bar">
+          <select id="crawlerNewKey" style="min-width:150px"></select>
+          <input type="text" id="crawlerNewName" placeholder="数据源名称" style="min-width:140px">
+          <input type="text" id="crawlerNewUrl" placeholder="https://..." style="min-width:260px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--text-secondary)"><input type="checkbox" id="crawlerNewEnabled" checked> 启用</label>
+          <button class="btn btn-success btn-sm" onclick="addCrawlerConfig()">➕ 添加数据源</button>
+        </div>
         <table>
           <thead>
-            <tr><th>数据源</th><th>URL</th></tr>
+            <tr><th>数据源</th><th>URL</th><th style="width:80px">状态</th><th style="width:200px">操作</th></tr>
           </thead>
+          <tbody id="crawlerConfigBody">
+            <tr><td colspan="4" class="empty-state">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>📦 静态数据源（只读）</h3>
+        <table>
           <tbody>
-            <tr><td>vLLM Ascend</td><td style="font-size:0.75rem;word-break:break-all">https://docs.vllm.ai/projects/ascend/zh-cn/latest/user_guide/support_matrix/supported_models.html</td></tr>
-            <tr><td>vLLM Omni</td><td style="font-size:0.75rem;word-break:break-all">https://docs.vllm.ai/projects/vllm-omni/en/latest/models/supported_models/</td></tr>
-            <tr><td>SGLang Ascend</td><td style="font-size:0.75rem;word-break:break-all">https://docs.sglang.io/docs/hardware-platforms/ascend-npus/ascend_npu_support_models</td></tr>
-            <tr><td>GitCode AI</td><td style="font-size:0.75rem;word-break:break-all">https://ai.gitcode.com/models?ascendNative=true</td></tr>
-            <tr><td>Ascend-SACT</td><td style="font-size:0.75rem;word-break:break-all">https://gitcode.com/org/Ascend-SACT/repos</td></tr>
-            <tr><td>MindSpeed-MM</td><td style="font-size:0.75rem;word-break:break-all">https://gitcode.com/Ascend/MindSpeed-MM/blob/master/docs/zh/pytorch/supported_models.md</td></tr>
-            <tr><td>MindSpeed-LLM</td><td style="font-size:0.75rem;word-break:break-all">https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/models/supported_models.md</td></tr>
             <tr style="background:var(--bg-hover)"><td colspan="2" style="font-weight:600;color:var(--text-secondary);font-size:0.8rem">📦 小模型（静态数据）</td></tr>
             <tr><td>ACL_PyTorch（推理）</td><td style="font-size:0.75rem;word-break:break-all">https://gitcode.com/Ascend/ModelZoo-PyTorch/tree/master/ACL_PyTorch</td></tr>
             <tr><td>PyTorch（训练）</td><td style="font-size:0.75rem;word-break:break-all">https://gitcode.com/Ascend/ModelZoo-PyTorch/tree/master/PyTorch</td></tr>
@@ -323,6 +288,11 @@
       <div class="card">
         <h3>💼 使能服务管理</h3>
         <p style="color:var(--text-secondary);margin-bottom:16px">管理 AI 使能服务目录（共 <strong id="quoteServiceAdminCount">0</strong> 项）。该目录是报价器金额计算的权威来源，修改后报价器即时生效。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+          <button class="btn btn-sm" style="background:var(--primary,#1677ff);color:#fff" onclick="exportQuoteServices()">📤 导出 CSV</button>
+          <button class="btn btn-sm" style="background:var(--warning,#faad14);color:#fff" onclick="document.getElementById('importQuoteFile').click()">📥 导入 CSV</button>
+          <input type="file" id="importQuoteFile" accept=".csv" style="display:none" onchange="importQuoteServices(this)">
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;background:var(--bg-hover);padding:12px;border-radius:8px;">
           <input type="text" id="qsCode" placeholder="服务编码，如 45SC0135" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)">
           <input type="text" id="qsName" placeholder="服务名称" style="flex:2;min-width:200px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)">
@@ -529,11 +499,65 @@
       </div>
     </div>
 
+    <!-- 昇腾模型适配清单-模型参数管理 -->
+    <div class="section" id="section-ascend-model-params">
+      <div class="card">
+        <h3>🧩 昇腾模型适配清单-模型参数</h3>
+        <p style="color:var(--text-secondary);margin-bottom:16px">
+          模型清单来自昇腾模型适配清单（大模型），参数从对应模型仓库（GitCode / Modelers）的 config.json 自动解析。共 <strong id="ascendModelParamCount">0</strong> 条
+        </p>
+        <div class="search-bar">
+          <input type="text" id="ascendModelParamSearch" placeholder="🔍 搜索模型名称、标识..." oninput="debouncedAscendModelParamSearch()">
+          <select id="ascendModelParamHasFilter" onchange="searchAscendModelParams(1)">
+            <option value="">全部模型</option>
+            <option value="yes">有参数</option>
+            <option value="no">无参数</option>
+          </select>
+          <select id="ascendModelParamSourceFilter" onchange="searchAscendModelParams(1)">
+            <option value="">全部来源</option>
+            <option value="modelers">Modelers</option>
+            <option value="gitcode">GitCode</option>
+          </select>
+          <button class="btn btn-info btn-sm" onclick="syncAscendModelParams(false)">🔄 从适配清单同步</button>
+          <button class="btn btn-warning btn-sm" onclick="syncAscendModelParams(true)">🔁 全量抓取 config</button>
+          <button class="btn btn-success btn-sm" onclick="addAscendModelParam()">➕ 新增</button>
+          <button class="btn btn-primary btn-sm" onclick="searchAscendModelParams(1)">🔄 刷新</button>
+        </div>
+        <div id="ascendModelParamSyncMsg" style="margin-bottom:10px;font-size:0.85rem;color:var(--text-secondary);"></div>
+        <div style="overflow-x:auto;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>总参(B)</th>
+                <th>激活(B)</th>
+                <th>层数</th>
+                <th>注意力头数</th>
+                <th>KV头数</th>
+                <th>头维度</th>
+                <th>上下文</th>
+                <th>架构</th>
+                <th>是否MoE</th>
+                <th style="width:130px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="ascendModelParamTableBody">
+              <tr><td colspan="11" style="text-align:center;color:var(--muted);">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="ascendModelParamPagination"></div>
+      </div>
+    </div>
+
     <!-- 全球硬件参数管理 -->
     <div class="section" id="section-hardware-params">
       <div class="card">
         <h3>🖥️ 全球硬件参数（GPU_LIB 参数库）</h3>
-        <p style="color:var(--text-secondary);margin-bottom:16px">GPU_LIB 参数库（LLM Token 计算器与后台共用数据源 data/gpu_lib.json），可新增/编辑/删除。<strong id="hardwareParamCount">0</strong> 条</p>
+        <p style="color:var(--text-secondary);margin-bottom:16px">GPU_LIB 参数库（LLM Token 计算器与后台共用数据源 data/gpu_lib.json），可新增/编辑/删除。
+          <strong id="hardwareParamCount">0</strong> 条
+          <span style="margin-left:10px;font-size:0.8rem;color:var(--text-secondary)">｜全球AI硬件总览（首页）共 <strong id="globalHwTotalHint">-</strong> 条 → 可点击「🌍 一键导入（全球硬件的200条）」补充</span>
+        </p>
         <div class="search-bar">
           <input type="text" id="hardwareParamSearch" placeholder="🔍 搜索 GPU 型号、显存类型..." oninput="debouncedHardwareParamSearch()">
           <select id="hardwareSourceFilter" onchange="searchHardwareParams()">
@@ -542,8 +566,15 @@
             <option value="global">全球硬件提取</option>
           </select>
           <button class="btn btn-success btn-sm" onclick="addHardwareParam()">➕ 新增 GPU</button>
+          <button class="btn btn-primary btn-sm" onclick="importGlobalHardware()">📥 一键导入（昇腾/英伟达）</button>
+          <button class="btn btn-primary btn-sm" onclick="importGlobalHardwareV2()">🌍 一键导入（全球硬件的200条）</button>
+          <div class="btn-group" style="display:inline-flex;gap:4px;">
+            <button class="btn btn-info btn-sm" onclick="exportGpuLib('json')">📤 导出 JSON</button>
+            <button class="btn btn-info btn-sm" onclick="exportGpuLib('csv')">📤 导出 CSV</button>
+          </div>
           <button class="btn btn-primary btn-sm" onclick="searchHardwareParams()">🔄 刷新</button>
         </div>
+        <div id="hardwareImportMsg" style="margin-bottom:12px;font-size:0.85rem;"></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -672,13 +703,13 @@
   </div>
 
 
-  <!-- 编辑模型弹窗 -->
+  <!-- 编辑弹窗（通用：模型/评测/使能服务/全球模型/参数） -->
   <div class="modal-overlay" id="editModal">
     <div class="modal">
-      <h2>✏️ 编辑模型</h2>
+      <h2 id="editModalTitle">✏️ 编辑</h2>
       <div id="editForm"></div>
       <div class="form-actions">
-        <button class="btn btn-primary" onclick="saveModel()">💾 保存</button>
+        <button class="btn btn-primary" id="editModalSaveBtn" onclick="saveModel()">💾 保存</button>
         <button class="btn" style="background:var(--bg-hover);color:var(--text)" onclick="closeEditModal()">取消</button>
       </div>
     </div>
@@ -726,20 +757,32 @@
       });
     }
 
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return { '&': '\u0026amp;', '<': '\u0026lt;', '>': '\u0026gt;', '"': '\u0026quot;', "'": '\u0026#39;' }[c];
+      });
+    }
+
     function initUserManagement() {
       var tbody = document.getElementById('userTableBody');
       if (!tbody) return;
-      Auth.getToken && fetch('/admin/api/admin/users', { headers: { 'Authorization': 'Bearer ' + Auth.getToken() } })
-        .then(function (r) { return r.json(); })
+      tbody.innerHTML = '<tr><td colspan="7" style="padding:16px;text-align:center;color:var(--text-secondary)">加载中...</td></tr>';
+      fetch('/admin/api/admin/users', { headers: { 'Authorization': 'Bearer ' + Auth.getToken() } })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            if (!r.ok) throw new Error(data.error || ('加载失败（HTTP ' + r.status + '）'));
+            return data;
+          });
+        })
         .then(function (data) {
           var rows = (data.users || []).map(function (u) {
             return '<tr style="border-bottom:1px solid var(--border)">' +
-              '<td style="padding:8px">' + u.username + '</td>' +
-              '<td style="padding:8px">' + (u.email || '-') + '</td>' +
-              '<td style="padding:8px">' + (Auth.roleLabel(u.role) || u.role) + '</td>' +
+              '<td style="padding:8px">' + escHtml(u.username) + '</td>' +
+              '<td style="padding:8px">' + escHtml(u.email || '-') + '</td>' +
+              '<td style="padding:8px">' + escHtml(Auth.roleLabel(u.role) || u.role) + '</td>' +
               '<td style="padding:8px">' + (u.status === 'active' ? '正常' : '禁用') + '</td>' +
-              '<td style="padding:8px">' + (u.created_at || '-') + '</td>' +
-              '<td style="padding:8px">' + (u.last_login || '-') + '</td>' +
+              '<td style="padding:8px">' + escHtml(u.created_at || '-') + '</td>' +
+              '<td style="padding:8px">' + escHtml(u.last_login || '-') + '</td>' +
               '<td style="padding:8px">' +
                 '<button class="btn" style="padding:4px 8px;margin-right:4px;font-size:12px" onclick="setUserRole(\'' + u.id + '\',\'member\')">升正式</button>' +
                 '<button class="btn" style="padding:4px 8px;margin-right:4px;font-size:12px" onclick="setUserRole(\'' + u.id + '\',\'admin\')">升管理员</button>' +
@@ -749,8 +792,10 @@
           }).join('');
           tbody.innerHTML = rows || '<tr><td colspan="7" style="padding:16px;text-align:center;color:var(--text-secondary)">暂无用户</td></tr>';
         })
-        .catch(function () { tbody.innerHTML = '<tr><td colspan="7" style="padding:16px;text-align:center;color:#dc2626">用户列表加载失败</td></tr>'; });
+        .catch(function (err) { tbody.innerHTML = '<tr><td colspan="7" style="padding:16px;text-align:center;color:#dc2626">' + escHtml(err && err.message ? err.message : '用户列表加载失败') + '</td></tr>'; });
     }
+    // 供 tab 切换时调用（switchTab 在 admin.js 中）
+    window.initUserManagement = initUserManagement;
 
     // 暴露给 HTML 内联 onclick
     window.setUserRole = function (id, role) {
@@ -840,11 +885,11 @@
       });
     });
     Auth.init(function (user) {
-      if (user && user.role === 'admin') { enterAdmin(user); }
+      if (user && user.role === 'admin') { enterAdmin(user); initUserManagement(); }
       else { showGate(); }
     });
   })();
   </script>
-  <script src="/admin/js/admin.js?v=7"></script>
+  <script src="/admin/js/admin.js?v=14"></script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+[
+  {
+    "key": "ascend_model_ecosystem",
+    "name": "Ascend Model Ecosystem",
+    "url": "https://gitcode.com/ascend-model-ecosystem",
+    "enabled": true
+  },
+  {
+    "key": "vllm_ascend",
+    "name": "vLLM Ascend",
+    "url": "https://docs.vllm.ai/projects/ascend/zh-cn/latest/user_guide/support_matrix/supported_models.html",
+    "enabled": false
+  },
+  {
+    "key": "vllm_omni",
+    "name": "vLLM Omni",
+    "url": "https://docs.vllm.ai/projects/vllm-omni/en/latest/models/supported_models/",
+    "enabled": false
+  },
+  {
+    "key": "sglang_ascend",
+    "name": "SGLang Ascend",
+    "url": "https://docs.sglang.io/docs/hardware-platforms/ascend-npus/ascend_npu_support_models",
+    "enabled": false
+  },
+  {
+    "key": "gitcode_ai",
+    "name": "GitCode AI",
+    "url": "https://gitcode.com/channels/ascend-ecosystem",
+    "enabled": false
+  },
+  {
+    "key": "ascend_sact",
+    "name": "Ascend-SACT",
+    "url": "https://gitcode.com/org/Ascend-SACT/repos",
+    "enabled": true
+  },
+  {
+    "key": "mindspeed_mm",
+    "name": "MindSpeed-MM",
+    "url": "https://raw.gitcode.com/Ascend/MindSpeed-MM/raw/master/docs/zh/pytorch/supported_models.md",
+    "enabled": true
+  },
+  {
+    "key": "mindspeed_llm",
+    "name": "MindSpeed-LLM",
+    "url": "https://raw.gitcode.com/Ascend/MindSpeed-LLM/raw/master/docs/zh/pytorch/models/supported_models.md",
+    "enabled": true
+  },
+  {
+    "key": "vllm_ascend_gitcode",
+    "name": "vLLM Ascend (GitCode)",
+    "url": "https://gitcode.com/gh_mirrors/vl/vllm-ascend/tree/main/docs/source/tutorials/models",
+    "enabled": true
+  }
+]

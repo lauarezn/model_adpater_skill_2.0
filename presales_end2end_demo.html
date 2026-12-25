@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>端到端 Agent 流水线 · 演示</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/auth.js"></script>
+<script>if (window.Auth) { Auth.init(); }</script>
+<style>
+html, body { height: 100%; margin: 0; background: var(--color-bg); color: var(--color-text); font-family: system-ui, -apple-system, sans-serif; }
+.demo-page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.demo-header { text-align: center; padding: 32px 0 24px; border-bottom: 2px solid var(--color-accent, #006DB9); margin-bottom: 28px; }
+.demo-header h1 { margin: 0; font-size: 1.6rem; }
+.demo-header .subtitle { color: var(--color-text-secondary); font-size: 0.85rem; margin-top: 6px; }
+.demo-header .badge { display: inline-block; background: var(--color-accent, #006DB9); color: #fff; padding: 2px 12px; border-radius: 12px; font-size: 0.75rem; margin-left: 8px; }
+
+.input-section { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+.input-section h3 { margin: 0 0 12px; font-size: 1rem; border-left: 3px solid var(--color-accent); padding-left: 10px; }
+.input-section textarea { width: 100%; box-sizing: border-box; min-height: 80px; padding: 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 0.9rem; resize: vertical; background: var(--color-bg); color: var(--color-text); }
+.input-section .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.upload-bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.upload-bar .upload-hint { font-size: 0.78rem; color: var(--color-text-secondary); }
+.upload-status { margin-top: 8px; font-size: 0.82rem; line-height: 1.5; color: var(--color-text-secondary); }
+
+.btn { padding: 8px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all .15s; }
+.btn-primary { background: var(--color-accent, #006DB9); color: #fff; }
+.btn-primary:hover { opacity: .85; }
+.btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+.btn-outline { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); }
+.btn-outline:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.btn-success { background: #28a745; color: #fff; }
+.btn-success:hover { opacity: .85; }
+.btn-danger { background: #dc3545; color: #fff; }
+
+.steps { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+.step-card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.step-card.pending { opacity: .5; }
+.step-card.active { border-color: var(--color-accent, #006DB9); box-shadow: 0 0 0 2px rgba(0,109,185,.15); }
+.step-card.done { border-color: #28a745; }
+.step-card.error { border-color: #dc3545; }
+
+.step-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--color-bg-secondary, #f8f9fa); cursor: pointer; border-bottom: 1px solid var(--color-border); }
+.step-header .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
+.step-header .step-num.wait { background: #e9ecef; color: #999; }
+.step-header .step-num.run { background: var(--color-accent, #006DB9); color: #fff; }
+.step-header .step-num.ok { background: #28a745; color: #fff; }
+.step-header .step-num.err { background: #dc3545; color: #fff; }
+.step-header .step-title { flex: 1; font-weight: 600; font-size: 0.95rem; }
+.step-header .step-duration { font-size: 0.78rem; color: var(--color-text-secondary); }
+.step-header .step-status-badge { font-size: 0.72rem; padding: 2px 10px; border-radius: 10px; }
+.step-header .step-status-badge.wait { background: #e9ecef; color: #999; }
+.step-header .step-status-badge.run { background: #cce5ff; color: #004085; }
+.step-header .step-status-badge.ok { background: #d4edda; color: #155724; }
+.step-header .step-status-badge.err { background: #f8d7da; color: #721c24; }
+
+.step-body { padding: 16px 20px; display: none; }
+.step-card.active .step-body { display: block; }
+.step-body pre { background: var(--color-bg-secondary, #f8f9fa); border: 1px solid var(--color-border); border-radius: 8px; padding: 12px; font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
+.step-body .meta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 10px 0; }
+.step-body .meta-item { background: var(--color-bg-secondary); border-radius: 8px; padding: 8px 12px; }
+.step-body .meta-item .label { font-size: 0.72rem; color: var(--color-text-secondary); }
+.step-body .meta-item .value { font-size: 0.9rem; font-weight: 500; margin-top: 2px; }
+.step-body .intent-box { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-secondary); font-size: 0.86rem; line-height: 1.6; }
+.step-body .intent-tag { display: inline-block; padding: 2px 10px; margin: 0 6px 4px 0; border-radius: 12px; background: var(--color-accent, #006DB9); color: #fff; font-size: 0.76rem; font-weight: 600; }
+.step-body .intent-tag.secondary { background: #6c757d; }
+.step-body .clarify-box { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #d97706; background: #fff8eb; border-radius: 6px; font-size: 0.84rem; color: #8a5a00; }
+.step-body .summary-detail { color: var(--color-text-secondary); font-size: 0.86rem; margin: 4px 0 8px; }
+.step-body .section-title { font-weight: 600; font-size: 0.9rem; margin: 14px 0 8px; }
+.step-body .decomp-box, .step-body .match-box { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-secondary); }
+.step-body .conclusion-box { margin: 12px 0; padding: 12px 14px; border: 1px solid #b7dfc0; border-radius: 8px; background: #f4fbf6; }
+.step-body .conclusion-headline { font-weight: 600; font-size: 0.92rem; line-height: 1.6; color: #145c2c; }
+.step-body .conclusion-status { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 500; background: #e5f5ea; color: #1e7e34; }
+.step-body .conclusion-status.partial { background: #fff3d6; color: #8a5a00; }
+.step-body .conclusion-status.pending { background: #fde8e8; color: #a61b1b; }
+.step-body .conclusion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.step-body .conclusion-item { background: #fff; border: 1px solid var(--color-border); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.5; }
+.step-body .conclusion-item .label { color: var(--color-text-secondary); font-size: 0.72rem; }
+.step-body .conclusion-item .value { font-weight: 600; }
+.step-body .conclusion-item .sub { color: var(--color-text-secondary); font-size: 0.74rem; }
+.step-body .conclusion-subtitle { font-weight: 600; font-size: 0.8rem; margin: 10px 0 4px; }
+.step-body .conclusion-model { background: #fff; border: 1px solid var(--color-border); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.8rem; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.step-body .conclusion-model span { color: var(--color-text-secondary); font-size: 0.76rem; }
+.step-body .model-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 6px 0 8px; background: #fff; }
+.step-body .model-table th, .step-body .model-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.step-body .model-table th { background: #eef6f0; font-weight: 600; white-space: nowrap; }
+.step-body .model-table tr:last-child td { border-bottom: none; }
+.step-body .model-sub { color: var(--color-text-secondary); font-size: 0.72rem; margin-top: 2px; }
+.step-body .conclusion-assumptions { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #d97706; border-radius: 5px; background: #fff8eb; font-size: 0.78rem; color: #8a5a00; }
+.step-body .conclusion-assumptions ul { margin: 4px 0 0 18px; padding: 0; }
+.step-body .req-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 14px; font-size: 0.82rem; }
+.step-body .req-row { line-height: 1.55; }
+.step-body .req-label { color: var(--color-text-secondary); }
+.step-body .req-lines { font-size: 0.82rem; line-height: 1.7; }
+.step-body .req-line { padding: 1px 0; }
+.step-body .req-sep { color: var(--color-border); margin: 0 6px; }
+.step-body details.match-details > summary { cursor: pointer; list-style: none; margin: 0; user-select: none; }
+.step-body details.match-details > summary::-webkit-details-marker { display: none; }
+.step-body details.match-details > summary::before { content: '▸ '; color: var(--color-accent, #006DB9); }
+.step-body details.match-details[open] > summary::before { content: '▾ '; }
+.step-body details.match-details[open] > summary { margin-bottom: 8px; }
+.step-body .match-card { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); margin: 8px 0; padding: 10px 12px; font-size: 0.82rem; }
+.step-body .match-title { font-weight: 600; margin-bottom: 6px; }
+.step-body .match-item { padding: 7px 0; border-bottom: 1px dashed var(--color-border); line-height: 1.55; }
+.step-body .match-item:last-child { border-bottom: none; padding-bottom: 0; }
+.step-body .match-name { font-weight: 600; }
+.step-body .match-meta { color: var(--color-text-secondary); font-size: 0.78rem; }
+.step-body .match-reason { color: var(--color-accent, #006DB9); font-size: 0.78rem; }
+.step-body .match-warn { color: #8a5a00; background: #fff8eb; border-left: 3px solid #d97706; padding: 6px 9px; border-radius: 5px; margin: 6px 0; }
+.step-body .match-ok { color: #1e7e34; background: #eef8f0; border-left: 3px solid #28a745; padding: 6px 9px; border-radius: 5px; margin: 6px 0; }
+.step-body .match-source { color: var(--color-text-secondary); font-size: 0.74rem; margin-top: 4px; }
+.step-body .match-box a { color: var(--color-accent, #006DB9); word-break: break-all; }
+.step-body .perf-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 6px 0; }
+.step-body .perf-table th, .step-body .perf-table td { padding: 5px 6px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.step-body .perf-table th { background: var(--color-bg-secondary); font-weight: 600; }
+.step-body .result-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+.status-bar { text-align: center; padding: 16px; background: var(--color-bg-secondary); border-radius: 12px; margin: 16px 0; font-size: 0.85rem; color: var(--color-text-secondary); }
+.status-bar.running { border: 1px solid var(--color-accent); }
+
+.effect-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+.effect-card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 10px; padding: 14px 16px; text-align: center; }
+.effect-card .before { font-size: 0.78rem; color: #dc3545; text-decoration: line-through; }
+.effect-card .after { font-size: 1.1rem; font-weight: 700; color: #28a745; margin: 4px 0; }
+.effect-card .label { font-size: 0.78rem; color: var(--color-text-secondary); }
+
+@media (max-width: 640px) {
+  .demo-page { padding: 12px; }
+  .input-section { padding: 14px; }
+  .step-header { padding: 10px 14px; }
+  .step-body { padding: 12px 14px; }
+}
+</style>
+</head>
+<body>
+<div class="demo-page">
+  <div class="demo-header">
+    <h1>端到端 Agent 流水线 <span class="badge">⭐ 核心环节</span></h1>
+    <div class="subtitle">需求接入 → 技术建议书 → 服务建议书+报价单 → 作战包打包 · 4-14分钟</div>
+  </div>
+
+  <!-- 效果对比 -->
+  <div class="effect-overview">
+    <div class="effect-card">
+      <div class="before">传统：1~2天</div>
+      <div class="after">5分钟</div>
+      <div class="label">步骤1 · 需求解析</div>
+    </div>
+    <div class="effect-card">
+      <div class="before">传统：2~3天</div>
+      <div class="after">30分钟</div>
+      <div class="label">步骤2 · 技术建议书</div>
+    </div>
+    <div class="effect-card">
+      <div class="before">传统：1~2天</div>
+      <div class="after">20分钟</div>
+      <div class="label">步骤3 · 服务建议书+报价</div>
+    </div>
+    <div class="effect-card">
+      <div class="before">传统：半天</div>
+      <div class="after">5分钟</div>
+      <div class="label">步骤4 · 作战包打包</div>
+    </div>
+  </div>
+
+  <!-- 需求输入 -->
+  <div class="input-section">
+    <h3>📋 客户需求</h3>
+    <textarea id="requirementInput" placeholder="请输入客户需求描述，或上传需求文档/附件自动提取，例如：百信银行需要一套基于昇腾的大模型AI使能服务方案，用于金融风控场景...">百信客户需要一套基于昇腾的大模型AI使能服务方案，用于金融风控与智能客服场景。需要部署DeepSeek-R1模型进行推理，使用Ascend 910B NPU，8卡集群，交付周期2周。需要POC验证、环境搭建、模型部署，以及后续的RAG知识库构建。</textarea>
+    <div class="upload-bar">
+      <label class="btn btn-outline" for="reqFileInput">📎 上传需求文档/附件</label>
+      <input type="file" id="reqFileInput" multiple accept=".txt,.md,.markdown,.csv,.json,.log,.yaml,.yml,.docx,.pdf,.xlsx,.pptx" style="display:none" onchange="handleRequirementFiles(this)">
+      <span class="upload-hint">支持 txt/md/csv/docx/pdf/xlsx/pptx，最多 5 个、单文件 ≤20MB；解析文本自动并入下方需求</span>
+    </div>
+    <div id="uploadStatus" class="upload-status"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="runAllBtn" onclick="runEnd2End()">🚀 一键端到端执行</button>
+      <button class="btn btn-outline" onclick="clearResults()">清空结果</button>
+      <button class="btn btn-outline" onclick="loadDemoCase()">加载演示案例</button>
+    </div>
+  </div>
+
+  <!-- 状态栏 -->
+  <div class="status-bar" id="statusBar">💡 输入客户需求后，点击「一键执行」开始演示</div>
+
+  <!-- 步骤卡片 -->
+  <div class="steps" id="stepsContainer">
+    <!-- 步骤1 -->
+    <div class="step-card pending" id="step1">
+      <div class="step-header" onclick="toggleStep('step1')">
+        <span class="step-num wait">1</span>
+        <span class="step-title">需求接入 → 自动解析</span>
+        <span class="step-duration">约 2min</span>
+        <span class="step-status-badge wait">等待执行</span>
+      </div>
+      <div class="step-body">
+        <p style="color:var(--color-text-secondary);font-size:0.85rem;">客户需求文档传入 Agent 工作区 → 自动提取行业、服务类型、硬件配置、时间窗口 → 输出结构化需求卡片</p>
+        <div id="step1Result"></div>
+      </div>
+    </div>
+
+    <!-- 步骤2 -->
+    <div class="step-card pending" id="step2">
+      <div class="step-header" onclick="toggleStep('step2')">
+        <span class="step-num wait">2</span>
+        <span class="step-title">自动生成技术建议书</span>
+        <span class="step-duration">约 3min</span>
+        <span class="step-status-badge wait">等待执行</span>
+      </div>
+      <div class="step-body">
+        <p style="color:var(--color-text-secondary);font-size:0.85rem;">基于需求卡片自动匹配模板 → 结合作战包中的技术条款 → 生成完整技术建议书（Word）</p>
+        <div id="step2Result"></div>
+      </div>
+    </div>
+
+    <!-- 步骤3 -->
+    <div class="step-card pending" id="step3">
+      <div class="step-header" onclick="toggleStep('step3')">
+        <span class="step-num wait">3</span>
+        <span class="step-title">自动生成服务建议书 + 报价单</span>
+        <span class="step-duration">约 3min</span>
+        <span class="step-status-badge wait">等待执行</span>
+      </div>
+      <div class="step-body">
+        <p style="color:var(--color-text-secondary);font-size:0.85rem;">根据服务范围匹配服务目录(28小类) → 结合人天单价自动生成报价 → 输出服务建议书(Word) + 报价表(Excel)</p>
+        <div id="step3Result"></div>
+      </div>
+    </div>
+
+    <!-- 步骤4 -->
+    <div class="step-card pending" id="step4">
+      <div class="step-header" onclick="toggleStep('step4')">
+        <span class="step-num wait">4</span>
+        <span class="step-title">作战包自动打包</span>
+        <span class="step-duration">约 2min</span>
+        <span class="step-status-badge wait">等待执行</span>
+      </div>
+      <div class="step-body">
+        <p style="color:var(--color-text-secondary);font-size:0.85rem;">根据需求类型自动识别需要的作战包资产 → 从52项作战包中筛选匹配项 → 打包为项目专属作战包.tar.gz</p>
+        <div id="step4Result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = window.location.origin;
+
+function $(id) { return document.getElementById(id); }
+
+function toggleStep(id) {
+  const card = $(id);
+  if (card.classList.contains('active')) {
+    card.classList.remove('active');
+  } else {
+    // 关闭其他
+    document.querySelectorAll('.step-card.active').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+  }
+}
+
+function setStepStatus(stepId, status, numStatus) {
+  const card = $(stepId);
+  card.className = 'step-card ' + status;
+  const header = card.querySelector('.step-header');
+  const num = header.querySelector('.step-num');
+  const badge = header.querySelector('.step-status-badge');
+  const statusMap = { 'pending': ['wait', '等待执行'], 'active': ['run', '执行中...'], 'done': ['ok', '执行完成'], 'error': ['err', '执行失败'] };
+  const [n, b] = statusMap[numStatus] || statusMap['pending'];
+  num.className = 'step-num ' + n;
+  badge.className = 'step-status-badge ' + n;
+  badge.textContent = b;
+  if (status === 'active') {
+    card.classList.add('active');
+  }
+}
+
+function showResult(stepId, html) {
+  const el = $(stepId + 'Result');
+  if (el) el.innerHTML = html;
+}
+
+function setStatus(msg, isRunning) {
+  const bar = $('statusBar');
+  bar.textContent = msg;
+  bar.className = 'status-bar' + (isRunning ? ' running' : '');
+}
+
+function getToken() {
+  try { return localStorage.getItem('dl-auth-token'); } catch(e) { return null; }
+}
+
+async function apiPost(url, body) {
+  const headers = {'Content-Type': 'application/json'};
+  const token = getToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 300000);
+  let resp;
+  try {
+    resp = await fetch(url, {
+      method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('请求超时，请稍后重试');
+    }
+    throw new Error('服务连接中断（可能服务正在重启），请稍后重试');
+  } finally {
+    clearTimeout(timer);
+  }
+  let data;
+  try {
+    data = await resp.json();
+  } catch (e) {
+    throw new Error('服务返回异常 (HTTP ' + resp.status + ')');
+  }
+  if (!resp.ok) throw new Error(data.error || '请求失败 (HTTP ' + resp.status + ')');
+  return data;
+}
+
+// 读取售前选型「加入对比」写入的待对比机型 id（对比结论嵌入报告/PPT/作战包的数据来源）
+function getCompareIds() {
+  try { return JSON.parse(localStorage.getItem('presales-compare-ids') || '[]'); } catch (e) { return []; }
+}
+
+// 打包下载：把本次产出的多个交付物打成 zip
+async function downloadAll(files) {
+  if (!files || !files.length) return;
+  try {
+    const resp = await fetch('/admin/api/end2end/download-all', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({files})
+    });
+    if (!resp.ok) {
+      let msg = '打包失败 (HTTP ' + resp.status + ')';
+      try { const d = await resp.json(); if (d && d.error) msg = d.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = 'presales_deliverables.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+  } catch (e) {
+    alert('打包下载失败：' + e.message);
+  }
+}
+
+// 下载受保护文件：直接用 <a href> 不会带 Authorization 头（会被 401），
+// 所以先用 fetch（全局拦截器会补 token）取 blob，再触发本地下载。
+async function downloadFile(url) {
+  const name = decodeURIComponent((url || '').split('/').pop().split('?')[0]) || 'download';
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      let msg = '下载失败 (HTTP ' + resp.status + ')';
+      try {
+        const d = await resp.json();
+        if (d && d.error) msg = d.error;
+      } catch (e) { /* 非 JSON 响应 */ }
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+  } catch (e) {
+    alert('下载失败：' + e.message);
+  }
+}
+
+async function handleRequirementFiles(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const status = $('uploadStatus');
+  status.style.color = '';
+  status.textContent = '⏳ 正在解析 ' + files.length + ' 个附件...';
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  const headers = {};
+  const token = getToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  try {
+    const resp = await fetch('/admin/api/end2end/parse-requirement-file', { method: 'POST', headers, body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || ('请求失败 (HTTP ' + resp.status + ')'));
+    const ta = $('requirementInput');
+    const cur = ta.value.trim();
+    ta.value = (cur ? cur + '\n\n' : '') + data.text;
+    ta.scrollTop = ta.scrollHeight;
+    const okNames = (data.files || []).map(f => f.filename + '（' + f.chars + '字）').join('、');
+    let msg = '✅ 已解析并并入需求文本：' + okNames;
+    if (data.errors && data.errors.length) {
+      msg += '；⚠️ ' + data.errors.map(e => e.filename + '：' + e.error).join('；');
+    }
+    status.textContent = msg;
+    status.style.color = '#28a745';
+  } catch (e) {
+    const msg = (e && e.message === 'Failed to fetch')
+      ? '服务连接中断（可能服务正在重启），请稍后重试'
+      : ((e && e.message) || '未知错误');
+    status.textContent = '❌ 附件解析失败：' + msg;
+    status.style.color = '#dc3545';
+  } finally {
+    input.value = '';
+  }
+}
+
+async function runEnd2End() {
+  const requirement = $('requirementInput').value.trim();
+  if (!requirement) { alert('请先输入客户需求'); return; }
+
+  $('runAllBtn').disabled = true;
+  $('runAllBtn').textContent = '⏳ 执行中...';
+
+  const produced = [];   // 收集本次产出的交付物，供「打包下载」使用
+
+  // 重置所有步骤
+  ['step1','step2','step3','step4'].forEach(id => setStepStatus(id, 'pending', 'pending'));
+
+  try {
+    // === 步骤1：需求解析 ===
+    setStatus('🔄 步骤1：正在解析客户需求...', true);
+    setStepStatus('step1', 'active', 'active');
+    const s1 = await apiPost('/admin/api/end2end/analyze-requirement', { requirement });
+    const card = s1.card || {};
+    const reqs = card.requirements || s1.requirements || {};
+    const matching = card.matching || s1.matching || {};
+    const intent = card.intent || {};
+    const missingSlots = intent.missing_slots || [];
+    const projectName = card.project_name || (card.project || {}).name || reqs.project_name || '待确认';
+    const customerName = card.customer_name || (card.project || {}).customer_name || reqs.customer_name || '待确认';
+    const listText = (v) => {
+      if (Array.isArray(v)) return v.length ? v.join('、') : '待确认';
+      return v ? String(v) : '待确认';
+    };
+    const clipText = (v, n) => {
+      const s = String(v || '');
+      return s.length > n ? s.slice(0, n) + '…' : s;
+    };
+    const perfLabels = { qps: 'QPS', concurrency: '并发', input_len: '输入长度', output_len: '输出长度', ttft_ms: 'TTFT(ms)', throughput: '吞吐' };
+    const perfObj = reqs.performance || {};
+    const perfKeys = Object.keys(perfObj).filter(k => perfObj[k] !== null && perfObj[k] !== '' && perfObj[k] !== undefined);
+    const perfText = perfKeys.length ? perfKeys.map(k => (perfLabels[k] || k) + '：' + perfObj[k]).join('，') : '待确认';
+    const serviceText = (card.service_types || []).join('、') || '待确认';
+    const deliveryText = reqs.delivery || card.time_window || '待确认';
+    const businessFull = listText(reqs.business);
+    const businessText = clipText(businessFull, 80);
+
+    let s1Html = '<div class="decomp-box"><div class="section-title">🧩 需求拆解</div><div class="req-lines">';
+    s1Html += `<div class="req-line"><span class="req-label">项目名：</span>${escapeHtml(projectName)}<span class="req-sep">｜</span><span class="req-label">客户名：</span>${escapeHtml(customerName)}<span class="req-sep">｜</span><span class="req-label">行业：</span>${escapeHtml(card.industry || '待确认')}<span class="req-sep">｜</span><span class="req-label">服务类型：</span>${escapeHtml(serviceText)}</div>`;
+    s1Html += `<div class="req-line"><span class="req-label">模型要求：</span>${escapeHtml(listText(reqs.model))}<span class="req-sep">｜</span><span class="req-label">平台要求：</span>${escapeHtml(listText(reqs.platform))}</div>`;
+    s1Html += `<div class="req-line"><span class="req-label">硬件要求：</span>${escapeHtml(listText(reqs.hardware))}</div>`;
+    s1Html += `<div class="req-line"><span class="req-label">场景要求：</span>${escapeHtml(listText(reqs.scenario))}<span class="req-sep">｜</span><span class="req-label">交付周期：</span>${escapeHtml(deliveryText)}</div>`;
+    s1Html += `<div class="req-line"><span class="req-label">业务要求：</span><span title="${escapeHtml(businessFull)}">${escapeHtml(businessText)}</span></div>`;
+    s1Html += `<div class="req-line"><span class="req-label">性能要求：</span>${escapeHtml(perfText)}</div>`;
+    s1Html += '</div></div>';
+    if (intent.primary) {
+      const conf = typeof intent.confidence === 'number' ? Math.round(intent.confidence * 100) + '%' : '—';
+      s1Html += '<div class="intent-box"><div><strong>识别意图：</strong>';
+      s1Html += `<span class="intent-tag">${escapeHtml(intent.primary)}</span>`;
+      (intent.secondary || []).forEach(x => { s1Html += `<span class="intent-tag secondary">${escapeHtml(x)}</span>`; });
+      s1Html += ` <span style="color:var(--color-text-secondary);">置信度 ${conf}${intent.stage ? ' · 阶段：' + escapeHtml(intent.stage) : ''}</span></div>`;
+      if (intent.next_action) s1Html += `<div><strong>建议下一步：</strong>${escapeHtml(intent.next_action)}</div>`;
+      s1Html += '</div>';
+    }
+    if (missingSlots.length) {
+      s1Html += `<div class="clarify-box">⚠️ 建议补充：${escapeHtml(missingSlots.join('、'))}${intent.needs_clarification ? '（信息不足，建议先确认后再生成方案）' : ''}</div>`;
+    }
+    s1Html += `<p><strong>需求摘要：</strong>${escapeHtml(card.summary || '')}</p>`;
+    if (card.summary_detail) {
+      s1Html += `<p class="summary-detail">${escapeHtml(card.summary_detail)}</p>`;
+    }
+    s1Html += renderDeploymentConclusion(card.deployment_conclusion || matching.deployment_conclusion);
+    s1Html += renderRequirementMatching(matching);
+    s1Html += '<p style="color:#28a745;font-weight:500;">✅ 需求理解+整理从 2小时 → 5分钟</p>';
+    showResult('step1', s1Html);
+    setStepStatus('step1', 'done', 'done');
+    await sleep(500);
+
+    // === 步骤2：技术建议书 ===
+    setStatus('🔄 步骤2：正在生成技术建议书...', true);
+    setStepStatus('step2', 'active', 'active');
+    const s2 = await apiPost('/admin/api/end2end/generate-proposal', {
+      requirement,
+      card: s1.card,
+      compare_ids: getCompareIds(),
+    });
+    let s2Html = `<p><strong>📄 技术建议书已生成</strong></p>`;
+    // 复用已生成的正文转 PPT，避免重复调用大模型
+    let pptPath = '';
+    let pptHtmlPath = '';
+    try {
+      const s2b = await apiPost('/admin/api/end2end/generate-ppt', {
+        proposal_md: s2.proposal_md,
+        meta: { customer: (card.industry || '客户') }
+      });
+      pptPath = s2b.pptx_path || '';
+      pptHtmlPath = s2b.html_path || '';
+    } catch (e) { /* PPT 生成失败不影响主流程 */ }
+    s2Html += `<div class="result-actions">`;
+    if (s2.docx_path) {
+      s2Html += `<button class="btn btn-success" onclick="downloadFile('${s2.docx_path}')">📥 下载 Word 文档</button>`;
+    }
+    if (pptPath) {
+      s2Html += `<button class="btn btn-success" onclick="downloadFile('${pptPath}')">📥 下载 PPT</button>`;
+    }
+    if (pptHtmlPath) {
+      s2Html += `<button class="btn btn-outline" onclick="downloadFile('${pptHtmlPath}')">📥 下载 HTML 演示稿</button>`;
+    }
+    s2Html += `</div>`;
+    // 预览建议书正文（前500字）
+    const previewMd = (s2.proposal_md || '').substring(0, 500);
+    s2Html += `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:500;">预览建议书正文</summary>`;
+    s2Html += `<pre>${escapeHtml(previewMd)}${previewMd.length >= 500 ? '\n...（截断）' : ''}</pre></details>`;
+    if (s2.docx_path) produced.push(s2.docx_path);
+    if (pptPath) produced.push(pptPath);
+    if (pptHtmlPath) produced.push(pptHtmlPath);
+    s2Html += '<p style="color:#28a745;font-weight:500;">✅ 技术方案编制从 3天 → 30分钟</p>';
+    showResult('step2', s2Html);
+    setStepStatus('step2', 'done', 'done');
+    await sleep(500);
+
+    // === 步骤3：服务建议书+报价 ===
+    setStatus('🔄 步骤3：正在生成服务建议书和报价单...', true);
+    setStepStatus('step3', 'active', 'active');
+    const [s3a, s3b] = await (async () => {
+      // 先出服务建议书（含报价明细），再用同一份明细生成 Excel，避免重复调用大模型
+      const a = await apiPost('/admin/api/end2end/generate-service-proposal', { requirement, customer: (card.industry || '客户') });
+      const b = await apiPost('/admin/api/end2end/generate-quote-excel', {
+        customer: (card.industry || '客户'),
+        items: a.items,
+        total_days: a.total_days,
+        total_amount: a.total_amount
+      });
+      return [a, b];
+    })();
+    let s3Html = `<p><strong>📊 报价明细</strong></p>`;
+    if (s3a.items && s3a.items.length) {
+      s3Html += '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin:10px 0;">';
+      s3Html += '<tr style="background:var(--color-accent,#006DB9);color:#fff;"><th style="padding:6px 8px;text-align:left;">编码</th><th style="padding:6px 8px;text-align:left;">服务名称</th><th style="padding:6px 8px;text-align:center;">人天</th><th style="padding:6px 8px;text-align:right;">金额(元)</th></tr>';
+      s3a.items.forEach(it => {
+        s3Html += `<tr style="border-bottom:1px solid var(--color-border);"><td style="padding:5px 8px;">${it.code}</td><td style="padding:5px 8px;">${it.name}</td><td style="padding:5px 8px;text-align:center;">${it.days}</td><td style="padding:5px 8px;text-align:right;">¥${it.amount.toLocaleString()}</td></tr>`;
+      });
+      s3Html += `<tr style="font-weight:700;"><td colspan="2" style="padding:6px 8px;">合计</td><td style="padding:6px 8px;text-align:center;">${s3a.total_days} 人天</td><td style="padding:6px 8px;text-align:right;">¥${s3a.total_amount.toLocaleString()}</td></tr>`;
+      s3Html += '</table>';
+      s3Html += `<p style="font-size:0.85rem;color:var(--color-text-secondary);">大写：${s3a.total_amount_cn || ''}</p>`;
+    } else {
+      s3Html += '<p>未能匹配到服务项</p>';
+    }
+    s3Html += `<div class="result-actions">`;
+    if (s3a.docx_path) s3Html += `<button class="btn btn-success" onclick="downloadFile('${s3a.docx_path}')">📥 下载服务建议书(Word)</button>`;
+    if (s3b.xlsx_path) s3Html += `<button class="btn btn-success" onclick="downloadFile('${s3b.xlsx_path}')">📥 下载报价单(Excel)</button>`;
+    s3Html += `</div>`;
+    if (s3a.docx_path) produced.push(s3a.docx_path);
+    if (s3b.xlsx_path) produced.push(s3b.xlsx_path);
+    s3Html += '<p style="color:#28a745;font-weight:500;margin-top:10px;">✅ 报价流程从 2天 → 20分钟</p>';
+    showResult('step3', s3Html);
+    setStepStatus('step3', 'done', 'done');
+    await sleep(500);
+
+    // === 步骤4：作战包 ===
+    setStatus('🔄 步骤4：正在生成作战包...', true);
+    setStepStatus('step4', 'active', 'active');
+    const s4 = await apiPost('/admin/api/end2end/generate-battlepack', {
+      card: s1.card,
+      service_codes: (s3a.items||[]).map(it => it.code),
+      requirement,
+      compare_ids: getCompareIds(),
+    });
+    let s4Html = `<p><strong>🎒 作战包打包完成</strong></p>`;
+    s4Html += `<p>匹配作战包资产：<strong>${s4.matched_count}</strong> 项</p>`;
+    if (s4.matched_items && s4.matched_items.length) {
+      s4Html += '<table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin:10px 0;">';
+      s4Html += '<tr style="background:var(--color-accent,#006DB9);color:#fff;"><th style="padding:5px 8px;text-align:left;">ID</th><th style="padding:5px 8px;text-align:left;">名称</th><th style="padding:5px 8px;text-align:center;">类型</th><th style="padding:5px 8px;text-align:left;">说明</th></tr>';
+      s4.matched_items.forEach(it => {
+        s4Html += `<tr style="border-bottom:1px solid var(--color-border);"><td style="padding:4px 8px;font-size:0.75rem;">${it.id}</td><td style="padding:4px 8px;">${it.name}</td><td style="padding:4px 8px;text-align:center;">${it.type}</td><td style="padding:4px 8px;font-size:0.78rem;color:var(--color-text-secondary);">${it.desc}</td></tr>`;
+      });
+      s4Html += '</table>';
+    }
+    s4Html += `<div class="result-actions">`;
+    if (s4.battlepack_path) s4Html += `<button class="btn btn-success" onclick="downloadFile('${s4.battlepack_path}')">📥 下载作战包.tar.gz</button>`;
+    if (s4.battlepack_path) produced.push(s4.battlepack_path);
+    if (produced.length) {
+      const filesJson = JSON.stringify(produced).replace(/'/g, '&#39;');
+      s4Html += `<button class="btn btn-primary" onclick="downloadAll(${filesJson})">📦 打包下载全部 (${produced.length})</button>`;
+    }
+    s4Html += `</div>`;
+    s4Html += '<p style="color:#28a745;font-weight:500;margin-top:10px;">✅ 从 半天 → 5分钟</p>';
+    showResult('step4', s4Html);
+    setStepStatus('step4', 'done', 'done');
+
+    setStatus('✅ 端到端流水线执行完成！所有文档已生成', false);
+  } catch (err) {
+    setStatus('❌ 执行失败：' + err.message, false);
+    // 标记当前正在执行的步骤为错误
+    ['step1','step2','step3','step4'].forEach(id => {
+      const card = $(id);
+      if (card && !card.classList.contains('done')) {
+        setStepStatus(id, 'error', 'error');
+      }
+    });
+  } finally {
+    $('runAllBtn').disabled = false;
+    $('runAllBtn').textContent = '🚀 一键端到端执行';
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// 页面加载时检查登录态，给出明确提示
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.Auth) return;
+  Auth.init(function (u) {
+    if (u) {
+      setStatus('💡 已登录为 ' + u.username + '（' + Auth.roleLabel(u.role) + '），点击「一键执行」开始演示', false);
+    } else {
+      setStatus('⚠️ 未登录：请先点击右上角「登录」（可用演示账号 demo_user / demo123）', false);
+    }
+  });
+});
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function safeUrl(url) {
+  try {
+    const u = new URL(String(url || ''), window.location.origin);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+
+function matchLink(url, label) {
+  const u = safeUrl(url);
+  if (!u) return '';
+  return `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label || u)}</a>`;
+}
+
+function renderDeploymentConclusion(conclusion) {
+  if (!conclusion || typeof conclusion !== 'object' || !conclusion.headline) return '';
+  const statusText = {
+    ready: '✅ 配置结论已形成',
+    partial: '⚠️ 初步结论（含待确认项）',
+    pending: '⏳ 信息不足，待补充'
+  };
+  let html = '<div class="conclusion-box">';
+  html += '<div class="section-title">🧾 部署结论';
+  if (conclusion.status) {
+    html += `<span class="conclusion-status ${escapeHtml(conclusion.status)}">${escapeHtml(statusText[conclusion.status] || conclusion.status)}</span>`;
+  }
+  html += '</div>';
+  html += `<div class="conclusion-headline">${escapeHtml(conclusion.headline)}</div>`;
+
+  const machine = conclusion.machine;
+  if (machine && typeof machine === 'object') {
+    const cardsPer = machine.cards_per_machine ? machine.cards_per_machine + ' 卡/台' : '';
+    const totalCards = machine.installed_cards ? '共 ' + machine.installed_cards + ' 卡' : '';
+    const memory = machine.memory ? '单卡 ' + machine.memory : '';
+    const machineMeta = [cardsPer, totalCards, memory].filter(Boolean).join(' · ');
+    const machineLabel = machine.machine_count
+      ? `${machine.machine_count} 台 ${machine.name || ''}`
+      : `台数待确认（推荐 ${machine.name || ''}）`;
+    html += '<div class="conclusion-grid">';
+    html += `<div class="conclusion-item"><div class="label">机器配置</div><div class="value">${escapeHtml(machineLabel)}</div>`;
+    if (machineMeta) html += `<div class="sub">${escapeHtml(machineMeta)}</div>`;
+    html += '</div>';
+    const extra = [];
+    if (machine.unit_type) extra.push('形态：' + machine.unit_type);
+    if (machine.config) extra.push('芯片/配置：' + machine.config);
+    if (machine.form_factor) extra.push(machine.form_factor);
+    if (extra.length) {
+      html += `<div class="conclusion-item"><div class="label">机型依据</div><div class="value">${escapeHtml(machine.unit_type || '昇腾硬件')}</div><div class="sub">${escapeHtml(extra.join(' · '))}</div></div>`;
+    }
+    if (machine.count_basis) {
+      html += `<div class="conclusion-item"><div class="label">数量依据</div><div class="value">${escapeHtml(machine.required_cards ? '需求 ' + machine.required_cards + ' 卡' : '—')}</div><div class="sub">${escapeHtml(machine.count_basis)}</div></div>`;
+    }
+    html += '</div>';
+  }
+
+  const models = Array.isArray(conclusion.models) ? conclusion.models : [];
+  if (models.length) {
+    html += `<div class="conclusion-subtitle">部署模型（${models.length} 个）</div>`;
+    html += '<table class="model-table"><thead><tr><th>已知模型</th><th>是否适配</th><th>推荐模型（未适配时）</th></tr></thead><tbody>';
+    models.forEach(m => {
+      const adaptStatus = m.adapt_status || (m.matched ? 'matched' : (m.requested_as ? 'unmatched' : 'recommended'));
+      let adaptLabel = '—（场景推荐）';
+      if (adaptStatus === 'matched') adaptLabel = '✅ 是';
+      else if (adaptStatus === 'unmatched') adaptLabel = '❌ 否';
+      const knownName = (adaptStatus === 'recommended' && !m.requested_as)
+        ? '未指定模型' : (m.name || '');
+      const meta = [];
+      if (m.role) meta.push(m.role);
+      if (m.parameters) meta.push('参数量 ' + m.parameters);
+      if (m.framework) meta.push(m.framework);
+      let recText = '—';
+      if (Array.isArray(m.recommended_models) && m.recommended_models.length) {
+        recText = m.recommended_models.join('、');
+      } else if (adaptStatus === 'unmatched') {
+        recText = '暂无匹配推荐，建议补充业务场景或安排适配评估';
+      } else if (adaptStatus === 'recommended') {
+        recText = m.name || '—';
+      }
+      html += '<tr>';
+      html += `<td><strong>${escapeHtml(knownName)}</strong>${meta.length ? `<div class="model-sub">${escapeHtml(meta.join(' · '))}</div>` : ''}</td>`;
+      html += `<td>${escapeHtml(adaptLabel)}</td>`;
+      html += `<td>${escapeHtml(recText)}</td>`;
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  if (Array.isArray(conclusion.assumptions) && conclusion.assumptions.length) {
+    html += '<div class="conclusion-assumptions">⚠️ 前提与待确认：<ul>';
+    conclusion.assumptions.forEach(a => {
+      html += `<li>${escapeHtml(a)}</li>`;
+    });
+    html += '</ul></div>';
+  }
+  if (conclusion.note) {
+    html += `<div class="match-source">${escapeHtml(conclusion.note)}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderRequirementMatching(matching) {
+  if (!matching || typeof matching !== 'object' || !Object.keys(matching).length) return '';
+  let html = '<details class="match-box match-details"><summary class="section-title">🔎 匹配与推荐明细（点击展开）</summary>';
+
+  const hw = matching.hardware_matches || {};
+  html += '<div class="match-card"><div class="match-title">🖥️ 硬件推荐（全球AI硬件 → 昇腾硬件）</div>';
+  if (!hw.requested) {
+    html += `<div class="match-meta">${escapeHtml(hw.note || '需求未提及硬件要求，未触发硬件推荐')}</div>`;
+  } else if (Array.isArray(hw.candidates) && hw.candidates.length) {
+    hw.candidates.forEach(c => {
+      html += '<div class="match-item">';
+      html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+      const meta = [];
+      if (c.category) meta.push(c.category);
+      if (c.config) meta.push(c.config);
+      if (c.memory) meta.push('显存 ' + c.memory);
+      if (c.fp16) meta.push('FP16 ' + c.fp16);
+      if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+      if (Array.isArray(c.reasons) && c.reasons.length) {
+        html += `<div class="match-reason">匹配依据：${escapeHtml(c.reasons.join('；'))}</div>`;
+      }
+      const link = c.doc_url ? ' · ' + matchLink(c.doc_url, '官方参数') : '';
+      html += `<div class="match-source">来源：${escapeHtml(c.source || '')}${link}</div>`;
+      html += '</div>';
+    });
+    if (hw.note) html += `<div class="match-source">${escapeHtml(hw.note)}</div>`;
+  } else {
+    html += `<div class="match-warn">${escapeHtml(hw.note || '未匹配到满足条件的昇腾硬件')}</div>`;
+  }
+  html += '</div>';
+
+  const mm = matching.model_matches || {};
+  html += '<div class="match-card"><div class="match-title">🧠 模型匹配（昇腾模型适配清单）</div>';
+  if (!mm.requested) {
+    html += `<div class="match-meta">${escapeHtml(mm.note || '需求未提及模型要求，未触发模型匹配')}</div>`;
+  } else {
+    const cands = Array.isArray(mm.candidates) ? mm.candidates : [];
+    if (cands.length) {
+      cands.forEach(c => {
+        html += '<div class="match-item">';
+        html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+        const meta = [];
+        if (c.developer) meta.push(c.developer);
+        if (c.category) meta.push(c.category);
+        if (c.parameters) meta.push('参数量 ' + c.parameters);
+        if (c.framework) meta.push(c.framework);
+        if (c.support_level) meta.push(c.support_level);
+        if (c.cann_version) meta.push('CANN ' + c.cann_version);
+        if (c.recommended_hardware) meta.push('推荐硬件 ' + c.recommended_hardware);
+        if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+        if (Array.isArray(c.reasons) && c.reasons.length) {
+          html += `<div class="match-reason">匹配依据：${escapeHtml(c.reasons.join('；'))}</div>`;
+        }
+        const link = c.doc_url ? ' · ' + matchLink(c.doc_url, '适配文档') : '';
+        html += `<div class="match-source">来源：${escapeHtml(c.source || 'data/models.json')}${link}</div>`;
+        html += '</div>';
+      });
+    }
+    if (Array.isArray(mm.unmatched) && mm.unmatched.length) {
+      html += `<div class="match-warn">未在适配清单命中：${escapeHtml(mm.unmatched.join('、'))}，建议确认型号或安排迁移适配评估</div>`;
+    }
+    if (mm.note) html += `<div class="match-source">${escapeHtml(mm.note)}</div>`;
+  }
+  html += '</div>';
+
+  const sr = matching.scenario_recommendations || {};
+  html += '<div class="match-card"><div class="match-title">🎯 场景模型推荐</div>';
+  if (!sr.requested) {
+    html += `<div class="match-meta">${escapeHtml(sr.note || '需求未提及场景要求，未触发场景模型推荐')}</div>`;
+  } else {
+    if (Array.isArray(sr.canonical_scenarios) && sr.canonical_scenarios.length) {
+      html += `<div class="match-meta">识别场景：${escapeHtml(sr.canonical_scenarios.join('、'))}</div>`;
+    }
+    const recs = Array.isArray(sr.recommendations) ? sr.recommendations : [];
+    if (recs.length) {
+      recs.forEach(c => {
+        html += '<div class="match-item">';
+        html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+        const meta = [];
+        if (c.role) meta.push(c.role);
+        if (c.developer) meta.push(c.developer);
+        if (c.category) meta.push(c.category);
+        if (c.parameters) meta.push('参数量 ' + c.parameters);
+        if (c.framework) meta.push(c.framework);
+        if (c.recommended_hardware) meta.push('推荐硬件 ' + c.recommended_hardware);
+        if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+        if (Array.isArray(c.reasons) && c.reasons.length) {
+          html += `<div class="match-reason">推荐依据：${escapeHtml(c.reasons.join('；'))}</div>`;
+        }
+        const link = c.doc_url ? ' · ' + matchLink(c.doc_url, '适配文档') : '';
+        html += `<div class="match-source">来源：${escapeHtml(c.source || 'data/models.json')}${link}</div>`;
+        html += '</div>';
+      });
+    } else {
+      html += `<div class="match-warn">${escapeHtml(sr.note || '未找到与场景匹配的模型')}</div>`;
+    }
+    if (recs.length && sr.note) html += `<div class="match-source">${escapeHtml(sr.note)}</div>`;
+  }
+  html += '</div>';
+
+  const pm = matching.platform_matches || {};
+  html += '<div class="match-card"><div class="match-title">🧱 平台匹配（公开权威来源）</div>';
+  if (!pm.requested) {
+    html += `<div class="match-meta">${escapeHtml(pm.note || '需求未提及平台要求，未触发平台匹配')}</div>`;
+  } else {
+    const matches = Array.isArray(pm.matches) ? pm.matches : [];
+    if (matches.length) {
+      matches.forEach(c => {
+        html += '<div class="match-item">';
+        html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+        const meta = [];
+        if (c.category) meta.push(c.category);
+        if (Array.isArray(c.capabilities) && c.capabilities.length) meta.push(c.capabilities.join('、'));
+        if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+        const link = c.official_url ? matchLink(c.official_url, c.official_url) : '';
+        if (link) html += `<div class="match-source">权威来源：${escapeHtml(c.authoritative_source || '')} · ${link}</div>`;
+        else if (c.authoritative_source) html += `<div class="match-source">权威来源：${escapeHtml(c.authoritative_source)}</div>`;
+        if (c.ascend_note) html += `<div class="match-reason">${escapeHtml(c.ascend_note)}</div>`;
+        if (c.evidence) html += `<div class="match-meta">${escapeHtml(c.evidence)}</div>`;
+        html += '</div>';
+      });
+    }
+    if (Array.isArray(pm.unmatched) && pm.unmatched.length) {
+      html += `<div class="match-warn">未匹配平台：${escapeHtml(pm.unmatched.join('、'))}，当前环境无法在线复核，建议人工在厂商官网确认</div>`;
+    }
+    if (pm.note) html += `<div class="match-source">${escapeHtml(pm.note)}</div>`;
+  }
+  html += '</div>';
+
+  const pd = matching.performance_data || {};
+  html += '<div class="match-card"><div class="match-title">📈 性能数据库查询</div>';
+  if (!pd.requested) {
+    html += `<div class="match-meta">${escapeHtml(pd.note || '需求未提及业务/性能要求，未触发性能查询')}</div>`;
+  } else {
+    const records = Array.isArray(pd.records) ? pd.records : [];
+    if (records.length) {
+      html += '<table class="perf-table"><tr><th>模型</th><th>硬件/产品</th><th>场景</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>输出吞吐</th><th>QPS</th><th>卡数</th></tr>';
+      records.forEach(r => {
+        const fmt = v => (v === null || v === undefined || v === '') ? '—' : escapeHtml(v);
+        html += `<tr><td>${fmt(r.model)}</td><td>${fmt(r.hardware || r.product)}</td><td>${fmt(r.scenario)}</td><td>${fmt(r.ttft_ms)}</td><td>${fmt(r.tpot_ms)}</td><td>${fmt(r.per_card_output_tps || r.output_tps)}</td><td>${fmt(r.qps)}</td><td>${fmt(r.total_cards)}</td></tr>`;
+      });
+      html += '</table>';
+    }
+    if (pd.simulation_suggested || matching.simulation_suggested) {
+      const sim = pd.simulation || {};
+      html += `<div class="match-warn">⚠️ ${escapeHtml(sim.reason || pd.note || '性能数据库无对应数据')}`;
+      if (Array.isArray(sim.tools) && sim.tools.length) html += `<br>建议仿真工具：${escapeHtml(sim.tools.join('、'))}`;
+      if (sim.next_step) html += `<br>${escapeHtml(sim.next_step)}`;
+      html += '</div>';
+    } else if (!records.length) {
+      html += `<div class="match-warn">${escapeHtml(pd.note || '未检索到匹配的性能记录')}</div>`;
+    }
+    if (pd.note && (records.length || !pd.simulation_suggested)) html += `<div class="match-source">${escapeHtml(pd.note)}</div>`;
+    const srcMeta = [];
+    if (pd.source) srcMeta.push('来源：' + pd.source);
+    if (pd.updated_at) srcMeta.push('数据更新：' + pd.updated_at);
+    if (srcMeta.length) html += `<div class="match-source">${escapeHtml(srcMeta.join(' · '))}</div>`;
+  }
+  html += '</div>';
+
+  html += '</details>';
+  return html;
+}
+
+function clearResults() {
+  ['step1','step2','step3','step4'].forEach(id => {
+    showResult(id, '');
+    setStepStatus(id, 'pending', 'pending');
+  });
+  setStatus('💡 输入客户需求后，点击「一键执行」开始演示', false);
+}
+
+function loadDemoCase() {
+  $('requirementInput').value = '百信客户需要一套基于昇腾的大模型AI使能服务方案，用于金融风控与智能客服场景。需要部署DeepSeek-R1模型进行推理，使用Ascend 910B NPU，8卡集群，交付周期2周。需要POC验证、环境搭建、模型部署，以及后续的RAG知识库构建。';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "报价单模板",
+  "version": "1.0",
+  "description": "AI使能服务报价单 Excel 模板配置。业务人员可调整表头、列宽与备注条款，无需改代码。",
+  "sheet_name": "报价单",
+  "title": "AI使能服务报价单",
+  "columns": [
+    {"key": "code", "label": "服务编码", "width": 14, "align": "center"},
+    {"key": "name", "label": "服务名称", "width": 40, "align": "left"},
+    {"key": "days", "label": "人天数", "width": 10, "align": "center"},
+    {"key": "price_per_day", "label": "单价（元/人天）", "width": 16, "align": "right"},
+    {"key": "amount", "label": "金额（元）", "width": 16, "align": "right"}
+  ],
+  "header": "客户：{{customer}}    日期：{{date}}    单价：¥{{price_per_day}}/人天",
+  "total_label": "合计：{{total_days}} 人天",
+  "capital_label": "人民币（大写）：{{total_amount_cn}}",
+  "notes": [
+    "1. 以上报价不含硬件设备费用，仅含AI使能服务费；",
+    "2. 有效期为报价之日起30天；",
+    "3. 服务按人天计价，超出约定范围的需求变更另行协商；",
+    "4. 本文档由AI使能服务Agent自动生成于{{generated_at}}，最终以双方确认为准。"
+  ],
+  "theme": {
+    "primary": "006DB9",
+    "dark": "003D6B",
+    "light": "E8F0F8"
+  }
+}

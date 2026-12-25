@@ -1,5 +1,17 @@
 [
   {
+    "modelCode": "gpt-6-astra-pro",
+    "name": "GPT-6 Astra Pro",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "kimi-k2-8-preview",
+    "name": "Kimi K2.8 Preview",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
     "modelCode": "deepseek-v4-1-flash",
     "name": "DeepSeek-V4.1-Flash",
     "totalParams": 552,
@@ -9,9 +21,15 @@
     "kvHeads": 1,
     "headDim": 512,
     "context": 1048576,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "deepseek-ai/DeepSeek-V4.1-Flash"
+  },
+  {
+    "modelCode": "intern-s2-397b",
+    "name": "Intern-S2-397B",
+    "totalParams": 397,
+    "activeParams": 17
   },
   {
     "modelCode": "gpt-image-2-5-flare",
@@ -38,16 +56,16 @@
     "activeParams": null
   },
   {
-    "modelCode": "muse-spark-1-3",
-    "name": "Muse Spark 1.3",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "qwen3-8-max-0902",
     "name": "Qwen3.8-Max-0902",
     "totalParams": 2400,
     "activeParams": 95
+  },
+  {
+    "modelCode": "muse-spark-1-3",
+    "name": "Muse Spark 1.3",
+    "totalParams": null,
+    "activeParams": null
   },
   {
     "modelCode": "gemini-3-8-flash",
@@ -59,8 +77,8 @@
     "kvHeads": 8,
     "headDim": 64,
     "context": 128000,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Null-Guard/LFM2.5-230M-distilled-Gemini-3.8-Flash"
   },
   {
@@ -73,8 +91,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 1048576,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "XHToken/Spark-X2.5-4B"
   },
   {
@@ -104,20 +122,6 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-8-flash-next",
-    "name": "Qwen3.8-Flash-Next",
-    "totalParams": 125,
-    "activeParams": 6,
-    "layers": 48,
-    "attentionHeads": 24,
-    "kvHeads": 2,
-    "headDim": 256,
-    "context": 262144,
-    "architecture": "MoE",
-    "isMoE": "是",
-    "hfRepo": "Qwen/Qwen3.8-Flash-Next"
-  },
-  {
     "modelCode": "gemini-3-5-transcribe",
     "name": "Gemini 3.5 Transcribe",
     "totalParams": null,
@@ -138,6 +142,20 @@
     "hfRepo": "zai-org/GLM-5.3-Flash"
   },
   {
+    "modelCode": "qwen3-8-flash-next",
+    "name": "Qwen3.8-Flash-Next",
+    "totalParams": 125,
+    "activeParams": 6,
+    "layers": 48,
+    "attentionHeads": 24,
+    "kvHeads": 2,
+    "headDim": 256,
+    "context": 262144,
+    "architecture": "MoE",
+    "isMoE": "是",
+    "hfRepo": "Qwen/Qwen3.8-Flash-Next"
+  },
+  {
     "modelCode": "deepseek-v4-flash-vision-exp",
     "name": "DeepSeek-V4-Flash-Vision-Exp",
     "totalParams": 305,
@@ -152,20 +170,6 @@
     "hfRepo": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp"
   },
   {
-    "modelCode": "glm-5-3",
-    "name": "GLM-5.3",
-    "totalParams": 744,
-    "activeParams": 40,
-    "layers": 78,
-    "attentionHeads": 64,
-    "kvHeads": 64,
-    "headDim": 192,
-    "context": 1048576,
-    "architecture": "MoE",
-    "isMoE": "是",
-    "hfRepo": "zai-org/GLM-5.3"
-  },
-  {
     "modelCode": "qwen3-8-27b",
     "name": "Qwen3.8-27B",
     "totalParams": 27,
@@ -178,6 +182,20 @@
     "architecture": "Dense",
     "isMoE": "否",
     "hfRepo": "Qwen/Qwen3.8-27B"
+  },
+  {
+    "modelCode": "glm-5-3",
+    "name": "GLM-5.3",
+    "totalParams": 744,
+    "activeParams": 40,
+    "layers": 78,
+    "attentionHeads": 64,
+    "kvHeads": 64,
+    "headDim": 192,
+    "context": 1048576,
+    "architecture": "MoE",
+    "isMoE": "是",
+    "hfRepo": "zai-org/GLM-5.3"
   },
   {
     "modelCode": "gemini-3-7-flash",
@@ -260,6 +278,12 @@
     "hfRepo": "Qwen/Qwen3.8-2.4T-A95B"
   },
   {
+    "modelCode": "seedance-2-5",
+    "name": "Seedance 2.5",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
     "modelCode": "minimax-h3",
     "name": "MiniMax H3",
     "totalParams": 33,
@@ -268,20 +292,14 @@
     "isMoE": "否"
   },
   {
-    "modelCode": "seedance-2-5",
-    "name": "Seedance 2.5",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "claude-opus-5",
     "name": "Claude Opus 5",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "gemini-3-5-flash-lite",
-    "name": "Gemini 3.5 Flash-Lite",
+    "modelCode": "qwen-image-3-0",
+    "name": "Qwen-Image-3.0",
     "totalParams": null,
     "activeParams": null
   },
@@ -292,8 +310,8 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen-image-3-0",
-    "name": "Qwen-Image-3.0",
+    "modelCode": "gemini-3-5-flash-lite",
+    "name": "Gemini 3.5 Flash-Lite",
     "totalParams": null,
     "activeParams": null
   },
@@ -350,8 +368,8 @@
     "activeParams": null
   },
   {
-    "modelCode": "grok-4-5",
-    "name": "Grok 4.5",
+    "modelCode": "gpt-live-1-mini",
+    "name": "GPT-Live-1 mini",
     "totalParams": null,
     "activeParams": null
   },
@@ -362,8 +380,8 @@
     "activeParams": null
   },
   {
-    "modelCode": "gpt-live-1-mini",
-    "name": "GPT-Live-1 mini",
+    "modelCode": "grok-4-5",
+    "name": "Grok 4.5",
     "totalParams": null,
     "activeParams": null
   },
@@ -388,12 +406,6 @@
     "activeParams": null
   },
   {
-    "modelCode": "gpt-5-6-sol-pro",
-    "name": "GPT-5.6 Sol Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "gpt-5-6-sol",
     "name": "GPT-5.6 Sol",
     "totalParams": null,
@@ -408,6 +420,12 @@
   {
     "modelCode": "gpt-5-6-terra",
     "name": "GPT-5.6 Terra",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "gpt-5-6-sol-pro",
+    "name": "GPT-5.6 Sol Pro",
     "totalParams": null,
     "activeParams": null
   },
@@ -441,8 +459,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "armand0e/Qwen3.5-4B-Gemini-3-Flash-Distill"
   },
   {
@@ -522,7 +540,15 @@
     "modelCode": "qwen3-7-plus",
     "name": "Qwen3.7-Plus",
     "totalParams": null,
-    "activeParams": null
+    "activeParams": null,
+    "layers": 48,
+    "attentionHeads": 24,
+    "kvHeads": 2,
+    "headDim": 256,
+    "context": 262144,
+    "isMoE": "是",
+    "architecture": "MoE",
+    "hfRepo": "Qwen/Qwen3.8-Flash-Next"
   },
   {
     "modelCode": "step-3-7-flash",
@@ -534,13 +560,27 @@
     "kvHeads": 64,
     "headDim": 128,
     "context": 262144,
-    "architecture": "MoE",
-    "isMoE": "是",
+    "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "stepfun-ai/Step-3.7-Flash"
   },
   {
     "modelCode": "claude-opus-4-8",
     "name": "Claude Opus 4.8",
+    "totalParams": null,
+    "activeParams": null,
+    "layers": 38,
+    "attentionHeads": 64,
+    "kvHeads": 64,
+    "headDim": 128,
+    "context": 524288,
+    "isMoE": "是",
+    "architecture": "MoE",
+    "hfRepo": "meituan-longcat/LongCat-2.5"
+  },
+  {
+    "modelCode": "qwen3-7-max",
+    "name": "Qwen3.7 Max",
     "totalParams": null,
     "activeParams": null
   },
@@ -551,20 +591,14 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-7-max",
-    "name": "Qwen3.7 Max",
+    "modelCode": "gemini-omni",
+    "name": "Gemini Omni",
     "totalParams": null,
     "activeParams": null
   },
   {
     "modelCode": "grok-image-quality-20260519",
     "name": "Grok Image (20260519)",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "gemini-omni",
-    "name": "Gemini Omni",
     "totalParams": null,
     "activeParams": null
   },
@@ -598,8 +632,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "mistralai/Mistral-Medium-3.5-128B"
   },
   {
@@ -621,6 +655,20 @@
     "name": "ERNIE-5.1-Preview",
     "totalParams": 800,
     "activeParams": null
+  },
+  {
+    "modelCode": "deepseek-v4-flash-base",
+    "name": "DeepSeek-V4-Flash-Base",
+    "totalParams": 284,
+    "activeParams": 13,
+    "layers": 43,
+    "attentionHeads": 64,
+    "kvHeads": 1,
+    "headDim": 512,
+    "context": 1048576,
+    "architecture": "MoE",
+    "isMoE": "是",
+    "hfRepo": "deepseek-ai/DeepSeek-V4-Flash-Base"
   },
   {
     "modelCode": "deepseek-v4-flash",
@@ -651,32 +699,6 @@
     "hfRepo": "deepseek-ai/DeepSeek-V4-Pro-Base"
   },
   {
-    "modelCode": "deepseek-v4-flash-base",
-    "name": "DeepSeek-V4-Flash-Base",
-    "totalParams": 284,
-    "activeParams": 13,
-    "layers": 43,
-    "attentionHeads": 64,
-    "kvHeads": 1,
-    "headDim": 512,
-    "context": 1048576,
-    "architecture": "MoE",
-    "isMoE": "是",
-    "hfRepo": "deepseek-ai/DeepSeek-V4-Flash-Base"
-  },
-  {
-    "modelCode": "gpt-5-5",
-    "name": "GPT-5.5",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "gpt-5-5-pro",
-    "name": "GPT-5.5 Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "tencent-hy3-preview",
     "name": "Hy3 Pre",
     "totalParams": 295,
@@ -689,6 +711,18 @@
     "architecture": "MoE",
     "isMoE": "是",
     "hfRepo": "tencent/Hy3-preview"
+  },
+  {
+    "modelCode": "gpt-5-5-pro",
+    "name": "GPT-5.5 Pro",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "gpt-5-5",
+    "name": "GPT-5.5",
+    "totalParams": null,
+    "activeParams": null
   },
   {
     "modelCode": "qwen3-6-27b",
@@ -714,8 +748,8 @@
     "kvHeads": 12,
     "headDim": 64,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Xenova/vit-gpt2-image-captioning"
   },
   {
@@ -745,18 +779,6 @@
     "activeParams": null
   },
   {
-    "modelCode": "gemini-3-1-flash-tts",
-    "name": "Gemini 3.1 Flash TTS",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "claude-opus-4-7",
-    "name": "Opus 4.7",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "qwen3-6-35b-a3b",
     "name": "Qwen3.6-35B-A3B",
     "totalParams": 35,
@@ -769,6 +791,18 @@
     "architecture": "MoE",
     "isMoE": "是",
     "hfRepo": "Qwen/Qwen3.6-35B-A3B"
+  },
+  {
+    "modelCode": "gemini-3-1-flash-tts",
+    "name": "Gemini 3.1 Flash TTS",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "claude-opus-4-7",
+    "name": "Opus 4.7",
+    "totalParams": null,
+    "activeParams": null
   },
   {
     "modelCode": "happy-horse",
@@ -787,20 +821,6 @@
     "name": "Claude Mythos Preview",
     "totalParams": null,
     "activeParams": null
-  },
-  {
-    "modelCode": "google-gemma-4-31b",
-    "name": "Gemma 4 31B",
-    "totalParams": 30.7,
-    "activeParams": null,
-    "layers": 60,
-    "attentionHeads": 32,
-    "kvHeads": 16,
-    "headDim": 256,
-    "context": 262144,
-    "architecture": "Dense",
-    "isMoE": "否",
-    "hfRepo": "google/gemma-4-31b"
   },
   {
     "modelCode": "google-gemma-4-e2b",
@@ -835,48 +855,32 @@
     "name": "Gemma 4 26B A4B",
     "totalParams": 25.2,
     "activeParams": 3.8,
-    "architecture": "MoE",
-    "isMoE": "是",
     "layers": 30,
     "attentionHeads": 16,
     "kvHeads": 8,
     "headDim": 256,
     "context": 262144,
+    "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "google/gemma-4-26b-a4b"
   },
   {
-    "modelCode": "glm-5v-turbo",
-    "name": "GLM-5V-Turbo",
-    "totalParams": null,
-    "activeParams": null
+    "modelCode": "google-gemma-4-31b",
+    "name": "Gemma 4 31B",
+    "totalParams": 30.7,
+    "activeParams": null,
+    "layers": 60,
+    "attentionHeads": 32,
+    "kvHeads": 16,
+    "headDim": 256,
+    "context": 262144,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "google/gemma-4-31b"
   },
   {
     "modelCode": "wan2-7-image-pro",
     "name": "Wan2.7 Image Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "mai-image-2",
-    "name": "MAI Image 2",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "seedream-5-0-lite",
-    "name": "Seedream 5.0 Lite",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "imagen-ultra-4-0",
-    "name": "Imagen Ultra 4.0",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "gemini-3-1-flash-image-preview",
-    "name": "Gemini 3.1 Flash Image Preview",
     "totalParams": null,
     "activeParams": null
   },
@@ -887,8 +891,20 @@
     "activeParams": null
   },
   {
-    "modelCode": "kimi-k2-5-instant",
-    "name": "Kimi K2.5 Instant",
+    "modelCode": "seedream-5-0-lite",
+    "name": "Seedream 5.0 Lite",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "mai-image-2",
+    "name": "MAI Image 2",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "glm-5v-turbo",
+    "name": "GLM-5V-Turbo",
     "totalParams": null,
     "activeParams": null
   },
@@ -899,14 +915,32 @@
     "activeParams": null
   },
   {
+    "modelCode": "imagen-ultra-4-0",
+    "name": "Imagen Ultra 4.0",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "kimi-k2-5-instant",
+    "name": "Kimi K2.5 Instant",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "gemini-3-1-flash-image-preview",
+    "name": "Gemini 3.1 Flash Image Preview",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
     "modelCode": "qwen-3.6-plus-preview",
     "name": "Qwen 3.6 Plus Preview",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-5-omni-plus",
-    "name": "Qwen3.5-Omni-Plus",
+    "modelCode": "qwen3-5-omni-light",
+    "name": "Qwen3.5-Omni-Light",
     "totalParams": null,
     "activeParams": null
   },
@@ -917,8 +951,8 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-5-omni-light",
-    "name": "Qwen3.5-Omni-Light",
+    "modelCode": "qwen3-5-omni-plus",
+    "name": "Qwen3.5-Omni-Plus",
     "totalParams": null,
     "activeParams": null
   },
@@ -981,12 +1015,6 @@
     "activeParams": null
   },
   {
-    "modelCode": "gpt-5-4-pro",
-    "name": "GPT-5.4 Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "gpt-5-4",
     "name": "GPT-5.4",
     "totalParams": null,
@@ -996,9 +1024,15 @@
     "kvHeads": 8,
     "headDim": 64,
     "context": 131072,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "AmanPriyanshu/gpt-oss-5.4b-specialized-all-pruned-moe-only-6-experts"
+  },
+  {
+    "modelCode": "gpt-5-4-pro",
+    "name": "GPT-5.4 Pro",
+    "totalParams": null,
+    "activeParams": null
   },
   {
     "modelCode": "qwen3-5-9b",
@@ -1015,14 +1049,68 @@
     "hfRepo": "Qwen/Qwen3.5-9B"
   },
   {
-    "modelCode": "wan2-6-i2v",
-    "name": "Wan2.6 I2V",
+    "modelCode": "imagen-4-0",
+    "name": "Imagen 4.0",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "wan2-6-t2v",
-    "name": "Wan2.6 T2V",
+    "modelCode": "gpt-5-3-chat-latest",
+    "name": "GPT-5.3 Chat",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "mai-image-1",
+    "name": "MAI Image 1",
+    "totalParams": null,
+    "activeParams": null,
+    "layers": 4,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "grano1/core_sample_image_main_fraction_model"
+  },
+  {
+    "modelCode": "wan2-7-image",
+    "name": "Wan2.7 Image",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "flux-2-max",
+    "name": "FLUX 2 Max",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "flux-2-pro",
+    "name": "FLUX 2 Pro",
+    "totalParams": null,
+    "activeParams": null,
+    "layers": 6,
+    "attentionHeads": 24,
+    "kvHeads": 24,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro-2.0"
+  },
+  {
+    "modelCode": "flux-2-flex",
+    "name": "FLUX 2 Flex",
+    "totalParams": null,
+    "activeParams": null,
+    "layers": 24,
+    "attentionHeads": 14,
+    "kvHeads": 2,
+    "headDim": 64,
+    "context": 32768,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "Fluxenblitzu/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-flexible_downy_cod"
+  },
+  {
+    "modelCode": "flux-2-klein-9b",
+    "name": "FLUX 2 Klein 9B",
     "totalParams": null,
     "activeParams": null
   },
@@ -1036,31 +1124,19 @@
     "kvHeads": 4,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "ByteDance-Seed/BAGEL-7B-MoT"
   },
   {
-    "modelCode": "gpt-5-3-chat-latest",
-    "name": "GPT-5.3 Chat",
+    "modelCode": "wan2-6-t2v",
+    "name": "Wan2.6 T2V",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "imagen-4-0",
-    "name": "Imagen 4.0",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "flux-2-klein-4b",
-    "name": "FLUX 2 Klein 4B",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "flux-2-klein-9b",
-    "name": "FLUX 2 Klein 9B",
+    "modelCode": "wan2-6-i2v",
+    "name": "Wan2.6 I2V",
     "totalParams": null,
     "activeParams": null
   },
@@ -1071,66 +1147,10 @@
     "activeParams": null
   },
   {
-    "modelCode": "flux-2-flex",
-    "name": "FLUX 2 Flex",
-    "totalParams": null,
-    "activeParams": null,
-    "layers": 24,
-    "attentionHeads": 14,
-    "kvHeads": 2,
-    "headDim": 64,
-    "context": 32768,
-    "isMoE": "否",
-    "architecture": "Dense",
-    "hfRepo": "Fluxenblitzu/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-flexible_downy_cod"
-  },
-  {
-    "modelCode": "flux-2-pro",
-    "name": "FLUX 2 Pro",
-    "totalParams": null,
-    "activeParams": null,
-    "layers": 6,
-    "attentionHeads": 24,
-    "kvHeads": 24,
-    "isMoE": "否",
-    "architecture": "Dense",
-    "hfRepo": "Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro-2.0"
-  },
-  {
-    "modelCode": "flux-2-max",
-    "name": "FLUX 2 Max",
+    "modelCode": "flux-2-klein-4b",
+    "name": "FLUX 2 Klein 4B",
     "totalParams": null,
     "activeParams": null
-  },
-  {
-    "modelCode": "wan2-7-image",
-    "name": "Wan2.7 Image",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "mai-image-1",
-    "name": "MAI Image 1",
-    "totalParams": null,
-    "activeParams": null,
-    "layers": 4,
-    "isMoE": "否",
-    "architecture": "Dense",
-    "hfRepo": "grano1/core_sample_image_main_fraction_model"
-  },
-  {
-    "modelCode": "qwen3-5-27b-dense",
-    "name": "Qwen3.5-27B",
-    "totalParams": 27,
-    "activeParams": 27,
-    "layers": 64,
-    "attentionHeads": 24,
-    "kvHeads": 4,
-    "headDim": 256,
-    "context": 262144,
-    "architecture": "Dense",
-    "isMoE": "否",
-    "hfRepo": "Qwen/Qwen3.5-27B"
   },
   {
     "modelCode": "qwen3-5-122b-a10b",
@@ -1145,6 +1165,20 @@
     "architecture": "MoE",
     "isMoE": "是",
     "hfRepo": "Qwen/Qwen3.5-122B-A10B"
+  },
+  {
+    "modelCode": "qwen3-5-27b-dense",
+    "name": "Qwen3.5-27B",
+    "totalParams": 27,
+    "activeParams": 27,
+    "layers": 64,
+    "attentionHeads": 24,
+    "kvHeads": 4,
+    "headDim": 256,
+    "context": 262144,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "Qwen/Qwen3.5-27B"
   },
   {
     "modelCode": "qwen3-5-35b-a3b",
@@ -1176,8 +1210,8 @@
     "kvHeads": 64,
     "headDim": 192,
     "context": 1048576,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "bot-lab-21/GLM-5.3-Int4-Int8Mix-Pollard-GPTQ"
   },
   {
@@ -1190,15 +1224,29 @@
     "kvHeads": 2,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "dalatexcoder/Qwen3.5-2B-heretic-Claude-Sonnet-4.6-Distill"
+  },
+  {
+    "modelCode": "qwen3-5-35b-a3b-instruct",
+    "name": "Qwen3.5-35B-A3B-Instruct",
+    "totalParams": 35,
+    "activeParams": 3,
+    "architecture": "MoE",
+    "isMoE": "是",
+    "layers": 40,
+    "attentionHeads": 16,
+    "kvHeads": 2,
+    "headDim": 256,
+    "context": 262144,
+    "hfRepo": "Qwen/Qwen3.5-35B-A3B"
   },
   {
     "modelCode": "qwen3-5-397b-a17b",
     "name": "Qwen3.5-397B-A17B",
-    "totalParams": 39.7,
-    "activeParams": 1.7,
+    "totalParams": 397,
+    "activeParams": 17,
     "layers": 60,
     "attentionHeads": 32,
     "kvHeads": 2,
@@ -1207,14 +1255,6 @@
     "architecture": "MoE",
     "isMoE": "是",
     "hfRepo": "Qwen/Qwen3.5-397B-A17B"
-  },
-  {
-    "modelCode": "qwen3-5-35b-a3b-instruct",
-    "name": "Qwen3.5-35B-A3B-Instruct",
-    "totalParams": 35,
-    "activeParams": 3,
-    "architecture": "MoE",
-    "isMoE": "是"
   },
   {
     "modelCode": "qwen3-5-plus-0215",
@@ -1229,14 +1269,14 @@
     "activeParams": null
   },
   {
-    "modelCode": "seedance-2-0",
-    "name": "Seedance 2.0",
+    "modelCode": "gpt-5-3-codex-spark",
+    "name": "GPT-5.3-Codex-Spark",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "gpt-5-3-codex-spark",
-    "name": "GPT-5.3-Codex-Spark",
+    "modelCode": "seedance-2-0",
+    "name": "Seedance 2.0",
     "totalParams": null,
     "activeParams": null
   },
@@ -1296,7 +1336,15 @@
     "modelCode": "claude-opus-4-6",
     "name": "Claude Opus 4.6",
     "totalParams": null,
-    "activeParams": null
+    "activeParams": null,
+    "layers": 48,
+    "attentionHeads": 24,
+    "kvHeads": 2,
+    "headDim": 256,
+    "context": 262144,
+    "isMoE": "是",
+    "architecture": "MoE",
+    "hfRepo": "Qwen/Qwen3.8-Flash-Next"
   },
   {
     "modelCode": "qwen3-coder-next",
@@ -1330,19 +1378,13 @@
     "kvHeads": 64,
     "headDim": 128,
     "context": 262144,
-    "architecture": "MoE",
-    "isMoE": "是",
+    "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "stepfun-ai/Step-3.5-Flash"
   },
   {
-    "modelCode": "doubao-seed-2.0-pro",
-    "name": "Doubao Seed 2.0 Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "seedream-4-2k",
-    "name": "Seedream 4 2K",
+    "modelCode": "qwen3-5-max-preview",
+    "name": "Qwen3.5 Max Preview",
     "totalParams": null,
     "activeParams": null
   },
@@ -1353,32 +1395,38 @@
     "activeParams": null
   },
   {
-    "modelCode": "doubao-seed-2.0-lite",
-    "name": "Doubao Seed 2.0 Lite",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "seedream-4-fal",
     "name": "Seedream 4 (FAL)",
     "totalParams": null,
     "activeParams": null
   },
   {
-    "modelCode": "gemini-3-pro",
-    "name": "Gemini 3 Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "qwen3-5-max-preview",
-    "name": "Qwen3.5 Max Preview",
+    "modelCode": "seedream-4-2k",
+    "name": "Seedream 4 2K",
     "totalParams": null,
     "activeParams": null
   },
   {
     "modelCode": "dola-seed-2-0-pro",
     "name": "DOLA Seed 2.0 Pro",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "doubao-seed-2.0-lite",
+    "name": "Doubao Seed 2.0 Lite",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "doubao-seed-2.0-pro",
+    "name": "Doubao Seed 2.0 Pro",
+    "totalParams": null,
+    "activeParams": null
+  },
+  {
+    "modelCode": "gemini-3-pro",
+    "name": "Gemini 3 Pro",
     "totalParams": null,
     "activeParams": null
   },
@@ -1405,20 +1453,6 @@
     "hfRepo": "PaddlePaddle/PaddleOCR-VL-1.5"
   },
   {
-    "modelCode": "tencent-hunyuanimage-3-0-instruct",
-    "name": "HunyuanImage-3.0-Instruct",
-    "totalParams": 80,
-    "activeParams": 13,
-    "layers": 32,
-    "attentionHeads": 32,
-    "kvHeads": 8,
-    "headDim": 128,
-    "context": 22800,
-    "architecture": "MoE",
-    "isMoE": "是",
-    "hfRepo": "tencent/HunyuanImage-3.0-Instruct"
-  },
-  {
     "modelCode": "deepseek-ocr-2",
     "name": "DeepSeek-OCR 2",
     "totalParams": 0.35,
@@ -1431,6 +1465,20 @@
     "architecture": "MoE",
     "isMoE": "是",
     "hfRepo": "deepseek-ai/DeepSeek-OCR-2"
+  },
+  {
+    "modelCode": "tencent-hunyuanimage-3-0-instruct",
+    "name": "HunyuanImage-3.0-Instruct",
+    "totalParams": 80,
+    "activeParams": 13,
+    "layers": 32,
+    "attentionHeads": 32,
+    "kvHeads": 8,
+    "headDim": 128,
+    "context": 22800,
+    "architecture": "MoE",
+    "isMoE": "是",
+    "hfRepo": "tencent/HunyuanImage-3.0-Instruct"
   },
   {
     "modelCode": "kimi-k2-5",
@@ -1453,14 +1501,6 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-tts-12hz-0-6b-customvoice",
-    "name": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
-    "totalParams": 0.6,
-    "activeParams": 0.6,
-    "architecture": "Dense",
-    "isMoE": "否"
-  },
-  {
     "modelCode": "bytedance-seed-stable-diffcoder-8b-base",
     "name": "Stable-DiffCoder-8B-Base",
     "totalParams": 8,
@@ -1475,22 +1515,8 @@
     "hfRepo": "ByteDance-Seed/Stable-DiffCoder-8B-Base"
   },
   {
-    "modelCode": "qwen3-tts-12hz-1-7b-base",
-    "name": "Qwen3-TTS-12Hz-1.7B-Base",
-    "totalParams": 1.7,
-    "activeParams": 1.7,
-    "architecture": "Dense",
-    "isMoE": "否",
-    "layers": 28,
-    "attentionHeads": 16,
-    "kvHeads": 8,
-    "headDim": 128,
-    "context": 32768,
-    "hfRepo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
-  },
-  {
-    "modelCode": "qwen3-tts-12hz-1-7b-voicedesign-2b",
-    "name": "Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+    "modelCode": "qwen3-tts-12hz-1-7b-customvoice-2b",
+    "name": "Qwen3-TTS-12Hz-1.7B-CustomVoice",
     "totalParams": null,
     "activeParams": null
   },
@@ -1501,10 +1527,32 @@
     "activeParams": null
   },
   {
-    "modelCode": "qwen3-tts-12hz-1-7b-customvoice-2b",
-    "name": "Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    "modelCode": "qwen3-tts-12hz-1-7b-voicedesign-2b",
+    "name": "Qwen3-TTS-12Hz-1.7B-VoiceDesign",
     "totalParams": null,
     "activeParams": null
+  },
+  {
+    "modelCode": "qwen3-tts-12hz-1-7b-base",
+    "name": "Qwen3-TTS-12Hz-1.7B-Base",
+    "totalParams": 1.7,
+    "activeParams": 1.7,
+    "layers": 28,
+    "attentionHeads": 16,
+    "kvHeads": 8,
+    "headDim": 128,
+    "context": 32768,
+    "architecture": "Dense",
+    "isMoE": "否",
+    "hfRepo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+  },
+  {
+    "modelCode": "qwen3-tts-12hz-0-6b-customvoice",
+    "name": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
+    "totalParams": 0.6,
+    "activeParams": 0.6,
+    "architecture": "Dense",
+    "isMoE": "否"
   },
   {
     "modelCode": "qwen3-tts-1-7b",
@@ -1816,8 +1864,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 1024000,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "DavidAU/Mistral-Nemo-2407-12B-Thinking-Claude-Gemini-GPT5.2-Uncensored-HERETIC"
   },
   {
@@ -1862,8 +1910,8 @@
     "kvHeads": 4,
     "headDim": 128,
     "context": 8192,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "zai-org/GLM-ASR-Nano-2512"
   },
   {
@@ -1976,7 +2024,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -2004,7 +2052,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -2020,8 +2068,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "llmfan46/Qwen3.5-40B-Claude-4.5-Opus-High-Reasoning-Thinking-uncensored-heretic"
   },
   {
@@ -2137,15 +2185,15 @@
     "hfRepo": "moonshotai/Kimi-K2-Thinking"
   },
   {
-    "modelCode": "minimax-speech-2-6",
-    "name": "MiniMax Speech 2.6",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
     "modelCode": "ernie-5.0-thinking-preview",
     "name": "ERNIE 5.0 Thinking Preview",
     "totalParams": 2400,
+    "activeParams": null
+  },
+  {
+    "modelCode": "minimax-speech-2-6",
+    "name": "MiniMax Speech 2.6",
+    "totalParams": null,
     "activeParams": null
   },
   {
@@ -2274,8 +2322,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TeichAI/Qwen3-4B-Thinking-2507-Claude-Haiku-4.5-High-Reasoning-Distill"
   },
   {
@@ -2390,7 +2438,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -2436,7 +2484,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -2542,8 +2590,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "JaynadTodkarAmol/resilientai-team-mcte-mistral-voxtral-realtime-gptq-marlin"
   },
   {
@@ -2556,8 +2604,8 @@
     "kvHeads": 4,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "WithinUsAI/IBM-Grok4-Ultra.Fast.Coder-1B"
   },
   {
@@ -2594,7 +2642,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -2656,8 +2704,8 @@
     "totalParams": null,
     "activeParams": null,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "DrNicefellow/Nano-GPT2-500m-29k_steps"
   },
   {
@@ -2676,8 +2724,8 @@
     "kvHeads": 2,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "openbmb/MiniCPM5-2B-GPTQ"
   },
   {
@@ -2719,14 +2767,14 @@
     "name": "GPT OSS 20B",
     "totalParams": 21,
     "activeParams": 3.6,
-    "layers": 36,
+    "layers": 24,
     "attentionHeads": 64,
     "kvHeads": 8,
     "headDim": 64,
     "context": 131072,
     "architecture": "MoE",
     "isMoE": "是",
-    "hfRepo": "openai/gpt-oss-120b"
+    "hfRepo": "openai/gpt-oss-20b"
   },
   {
     "modelCode": "gpt-oss-120b",
@@ -2836,8 +2884,8 @@
     "kvHeads": 64,
     "headDim": 256,
     "context": 131072,
-    "architecture": "MoE",
-    "isMoE": "是",
+    "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "stepfun-ai/step3"
   },
   {
@@ -3018,7 +3066,13 @@
     "totalParams": 100,
     "activeParams": 10,
     "architecture": "MoE",
-    "isMoE": "是"
+    "isMoE": "是",
+    "layers": 46,
+    "attentionHeads": 96,
+    "kvHeads": 8,
+    "headDim": 128,
+    "context": 131072,
+    "hfRepo": "zai-org/GLM-4.5-Air"
   },
   {
     "modelCode": "kimi-k2-0711-base-preview",
@@ -3128,8 +3182,8 @@
     "kvHeads": 4,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "WithinUsAI/IBM-Grok4-Ultra.Fast.Coder-1B"
   },
   {
@@ -3161,13 +3215,13 @@
     "name": "Pangu Pro MoE",
     "totalParams": 71.9,
     "activeParams": 16.5,
-    "architecture": "MoE",
-    "isMoE": "是",
     "layers": 48,
     "attentionHeads": 40,
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
+    "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "IntervitensInc/pangu-pro-moe-model"
   },
   {
@@ -3283,8 +3337,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
   },
   {
@@ -3345,8 +3399,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 40960,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TeichAI/Qwen3-1.7B-Gemini-2.5-Flash-Lite-Preview-Distill"
   },
   {
@@ -3511,7 +3565,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -3547,8 +3601,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "XueyingJia/humaneval_claude-3-5-sonnet_3000_4"
   },
   {
@@ -3619,7 +3673,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -3677,8 +3731,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
   },
   {
@@ -3691,8 +3745,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 40960,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Qwen/Qwen3-14B"
   },
   {
@@ -3733,8 +3787,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Qwen/Qwen3.5-4B"
   },
   {
@@ -3746,8 +3800,8 @@
     "attentionHeads": 16,
     "kvHeads": 16,
     "headDim": 64,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "lokibots/vit-patch16-1280-gpt2-large-image-summary"
   },
   {
@@ -3766,8 +3820,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TeichAI/Qwen3-4B-Thinking-2507-Gemini-2.5-Flash-Distill-GGUF"
   },
   {
@@ -3798,8 +3852,8 @@
     "kvHeads": 2,
     "headDim": 128,
     "context": 65536,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "openbmb/MiniCPM4.1-8B-GPTQ"
   },
   {
@@ -3808,8 +3862,8 @@
     "totalParams": null,
     "activeParams": null,
     "context": 1000000000000000019884624838656,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "CTCF/hooked_gpt2_sae_4.1024"
   },
   {
@@ -3880,7 +3934,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -3926,8 +3980,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "radna/S1.1-Deepseek-R1-QwQ-32B-Preview-awq-max"
   },
   {
@@ -3980,8 +4034,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "baidu/ERNIE-4.5-300B-A47B-Paddle"
   },
   {
@@ -4097,8 +4151,8 @@
     "name": "Claude Sonnet 3.7",
     "totalParams": null,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "mfielding92/Llama-3.1-8B-claude-3.7-sonnet-reasoning-distilled"
   },
   {
@@ -4161,8 +4215,8 @@
     "kvHeads": 4,
     "headDim": 64,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "neoncortex/mini-mistral-360M-wikipedia-20231101.en-science-sci-fi-OpenHermes-2.5-chatML-Grokfast"
   },
   {
@@ -4295,7 +4349,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -4309,7 +4363,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -4349,7 +4403,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -4363,7 +4417,7 @@
     "layers": 61,
     "attentionHeads": 128,
     "kvHeads": 128,
-    "headDim": 192,
+    "headDim": 56,
     "context": 163840,
     "architecture": "MoE",
     "isMoE": "是",
@@ -4413,8 +4467,8 @@
     "kvHeads": 10,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Zoyd/shisa-ai_shisa-v1-phi3-14b-4_0bpw_exl2"
   },
   {
@@ -4551,8 +4605,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 131072,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "unsloth/Llama-3.2-11B-Vision-Instruct-bnb-4bit"
   },
   {
@@ -4784,7 +4838,7 @@
     "attentionHeads": 32,
     "kvHeads": 32,
     "headDim": 128,
-    "context": 1024000,
+    "context": 1048576,
     "architecture": "Dense",
     "isMoE": "否",
     "hfRepo": "THUDM/glm-4-9b-chat-1m"
@@ -4798,7 +4852,7 @@
     "attentionHeads": 32,
     "kvHeads": 32,
     "headDim": 128,
-    "context": 128000,
+    "context": 131072,
     "architecture": "Dense",
     "isMoE": "否",
     "hfRepo": "THUDM/glm-4-9b-chat"
@@ -4875,8 +4929,8 @@
     "kvHeads": 16,
     "headDim": 128,
     "context": 8192,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "unsloth/gemma-2-27b-it-bnb-4bit"
   },
   {
@@ -4889,8 +4943,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 4096,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "nnethercott/llava-v1.5-7b-gpt4OCR"
   },
   {
@@ -4993,8 +5047,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 8192,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "stan-hua/Phi-3-small-7B-Instruct-GPTQ-4bit"
   },
   {
@@ -5021,8 +5075,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Qwen/Qwen1.5-110B-Chat"
   },
   {
@@ -5117,8 +5171,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 65536,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "mlx-community/WizardLM-2-8x22B-4bit"
   },
   {
@@ -5479,8 +5533,8 @@
     "kvHeads": 16,
     "headDim": 256,
     "context": 8192,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "llama-duo/gemma7b-summarize-claude3sonnet-30k"
   },
   {
@@ -5514,8 +5568,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "SillyTilly/Mistral-Large-Instruct-2407"
   },
   {
@@ -5552,8 +5606,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Iliassti/NextHermes-2.5-Mistral-7B"
   },
   {
@@ -5926,8 +5980,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 202752,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "ArliAI/GLM-4.6-Derestricted-v3"
   },
   {
@@ -6008,8 +6062,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 4096,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "ai2-adapt-dev/olmo-7b-peteish7-step928646"
   },
   {
@@ -6049,7 +6103,8 @@
     "context": 8192,
     "architecture": "Dense",
     "isMoE": "否",
-    "hfRepo": "Deci/DeciLM-7B-instruct"
+    "hfRepo": "Deci/DeciLM-7B-instruct",
+    "kvHeads": 32
   },
   {
     "modelCode": "DeciLM-7B",
@@ -6370,8 +6425,8 @@
     "name": "Grok-0",
     "totalParams": 33,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Arki05/Grok-1-GGUF"
   },
   {
@@ -6559,8 +6614,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 9216,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "BAAI/Emu3-Gen"
   },
   {
@@ -6889,8 +6944,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "h2oai/h2ogpt-16k-codellama-34b-python"
   },
   {
@@ -6903,8 +6958,8 @@
     "kvHeads": 40,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TheBloke/CodeLlama-13B-Python-fp16"
   },
   {
@@ -6923,8 +6978,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "h2oai/h2ogpt-16k-codellama-34b-instruct"
   },
   {
@@ -6937,8 +6992,8 @@
     "kvHeads": 40,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TheBloke/CodeLlama-13B-Instruct-fp16"
   },
   {
@@ -6951,8 +7006,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TheBloke/CodeLlama-7B-Instruct-GPTQ"
   },
   {
@@ -6985,8 +7040,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TheBloke/CodeLlama-7B-Instruct-GPTQ"
   },
   {
@@ -6999,8 +7054,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "alpindale/CodeLlama-34B-hf"
   },
   {
@@ -7493,8 +7548,8 @@
     "kvHeads": 8,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "chargoddard/llama-2-34b-uncode"
   },
   {
@@ -7526,10 +7581,10 @@
     "attentionHeads": 40,
     "kvHeads": 40,
     "headDim": 128,
+    "context": 4096,
     "architecture": "Dense",
     "isMoE": "否",
-    "hfRepo": "baichuan-inc/Baichuan-13B-Base",
-    "context": 4096
+    "hfRepo": "baichuan-inc/Baichuan-13B-Base"
   },
   {
     "modelCode": "CodeGen-25",
@@ -7732,7 +7787,8 @@
     "context": 4096,
     "architecture": "Dense",
     "isMoE": "否",
-    "hfRepo": "baichuan-inc/baichuan-7B"
+    "hfRepo": "baichuan-inc/baichuan-7B",
+    "kvHeads": 32
   },
   {
     "modelCode": "Voicebox",
@@ -7933,8 +7989,8 @@
     "totalParams": 7,
     "activeParams": null,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "huggingtweets/goatlich-yagisabi"
   },
   {
@@ -7980,8 +8036,8 @@
     "name": "DoReMi",
     "totalParams": 8,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "ArmelR/doremi-280m"
   },
   {
@@ -8031,8 +8087,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Salesforce/instructblip-vicuna-7b"
   },
   {
@@ -8045,8 +8101,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "palmfuture/Qwen3.8-27B-GPTQ-Int4"
   },
   {
@@ -8059,8 +8115,8 @@
     "kvHeads": 1,
     "headDim": 256,
     "context": 32768,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "palm201/gemma-3-270m-supply-content-classifier"
   },
   {
@@ -8297,8 +8353,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "togethercomputer/RedPajama-INCITE-7B-Base"
   },
   {
@@ -8339,8 +8395,8 @@
     "kvHeads": 40,
     "headDim": 128,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "hienhieu/MINIGPT-4"
   },
   {
@@ -8356,8 +8412,8 @@
     "activeParams": null,
     "layers": 24,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "BornSaint/whisper-pt-jax"
   },
   {
@@ -8369,8 +8425,8 @@
     "attentionHeads": 12,
     "kvHeads": 12,
     "headDim": 64,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "facebook/dinov2-base"
   },
   {
@@ -8553,8 +8609,8 @@
     "totalParams": 7,
     "activeParams": null,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "iamplus/bloomz-7b1-stanford-alpaca-v1"
   },
   {
@@ -8567,8 +8623,8 @@
     "kvHeads": 64,
     "headDim": 96,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "togethercomputer/GPT-NeoXT-Chat-Base-20B"
   },
   {
@@ -8596,8 +8652,8 @@
     "activeParams": null,
     "layers": 32,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "google/flan-ul2"
   },
   {
@@ -8609,8 +8665,8 @@
     "attentionHeads": 64,
     "kvHeads": 64,
     "headDim": 128,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "boboto/LLaMA-65B-HF"
   },
   {
@@ -8629,8 +8685,8 @@
     "kvHeads": 40,
     "headDim": 128,
     "context": 4096,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "KoboldAI/LLaMA2-13B-Psyfighter2"
   },
   {
@@ -8649,8 +8705,8 @@
     "kvHeads": 52,
     "headDim": 128,
     "context": 1000000000000000019884624838656,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "pinkmanlove/llama-33b-hf"
   },
   {
@@ -8682,8 +8738,8 @@
     "name": "Point-E",
     "totalParams": 1,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "encord-team/ebind-points-vision"
   },
   {
@@ -8727,8 +8783,8 @@
     "kvHeads": 2,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "Qwen/Qwen3.5-35B-A3B-GPTQ-Int4"
   },
   {
@@ -8737,8 +8793,8 @@
     "totalParams": 175,
     "activeParams": null,
     "context": 512,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "lewtun/chatgpt"
   },
   {
@@ -8773,8 +8829,8 @@
     "kvHeads": 12,
     "headDim": 64,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "mrm8488/galactica-125m"
   },
   {
@@ -8794,11 +8850,11 @@
     "name": "Flan-T5",
     "totalParams": 11,
     "activeParams": null,
+    "layers": 24,
     "context": 512,
     "architecture": "Dense",
     "isMoE": "否",
-    "hfRepo": "google/flan-t5-xxl",
-    "layers": 24
+    "hfRepo": "google/flan-t5-xxl"
   },
   {
     "modelCode": "CodeGeeX",
@@ -8813,8 +8869,8 @@
     "activeParams": null,
     "layers": 32,
     "context": 1000000000000000019884624838656,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "openai/whisper-large-v3"
   },
   {
@@ -8845,8 +8901,8 @@
     "name": "Imagen",
     "totalParams": 2,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "kerzgrr/imagenv1m"
   },
   {
@@ -8856,8 +8912,8 @@
     "activeParams": null,
     "layers": 32,
     "context": 512,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "google/ul2"
   },
   {
@@ -8896,8 +8952,8 @@
     "kvHeads": 4,
     "headDim": 256,
     "context": 262144,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "palmfuture/Qwen3.8-27B-GPTQ-Int4"
   },
   {
@@ -8912,8 +8968,8 @@
     "totalParams": 16,
     "activeParams": null,
     "context": 2048,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Salesforce/codegen-16B-multi"
   },
   {
@@ -8938,8 +8994,8 @@
     "kvHeads": 32,
     "headDim": 128,
     "context": 16384,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "TheBloke/CodeLlama-7B-Instruct-GPTQ"
   },
   {
@@ -8948,8 +9004,8 @@
     "totalParams": 540,
     "activeParams": null,
     "layers": 8,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "ConvLab/mt5-small-nlg-all-crosswoz"
   },
   {
@@ -8971,8 +9027,8 @@
     "activeParams": null,
     "layers": 12,
     "context": 512,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "Salesforce/codet5-base"
   },
   {
@@ -9025,8 +9081,8 @@
     "kvHeads": 12,
     "headDim": 64,
     "context": 512,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "aomar85/M6"
   },
   {
@@ -9069,8 +9125,8 @@
     "kvHeads": 4,
     "headDim": 128,
     "context": 131073,
-    "isMoE": "是",
     "architecture": "MoE",
+    "isMoE": "是",
     "hfRepo": "yandex/AliceAI-T5-35B-A0.6B"
   },
   {
@@ -9083,8 +9139,8 @@
     "kvHeads": 12,
     "headDim": 64,
     "context": 512,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "nghuyong/ernie-2.0-base-en"
   },
   {
@@ -9092,8 +9148,8 @@
     "name": "XLNet",
     "totalParams": 0.34,
     "activeParams": null,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "xlnet/xlnet-base-cased"
   },
   {
@@ -9112,8 +9168,8 @@
     "kvHeads": 12,
     "headDim": 64,
     "context": 513,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "nghuyong/ernie-1.0-base-zh"
   },
   {
@@ -9122,8 +9178,8 @@
     "totalParams": 1.5,
     "activeParams": null,
     "context": 1024,
-    "isMoE": "否",
     "architecture": "Dense",
+    "isMoE": "否",
     "hfRepo": "openai-community/gpt2"
   },
   {
@@ -9137,23 +9193,5 @@
     "name": "GPT-1",
     "totalParams": 0.117,
     "activeParams": null
-  },
-  {
-    "modelCode": "kimi-k2-8-preview",
-    "name": "Kimi K2.8 Preview",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "gpt-6-astra-pro",
-    "name": "GPT-6 Astra Pro",
-    "totalParams": null,
-    "activeParams": null
-  },
-  {
-    "modelCode": "intern-s2-397b",
-    "name": "Intern-S2-397B",
-    "totalParams": 397,
-    "activeParams": 17
   }
 ]

@@ -1,0 +1,424 @@
+{
+  "source": [
+    "https://support.huawei.com/enterprise/zh/category/edge-computing-and-server-pid-1789547439226",
+    "https://support.huawei.com/enterprise/zh/category/ascend-computing-pid-1557196528909"
+  ],
+  "fallback_api": "https://support.huawei.com/supportgateway/mysupport/v1/enterprise/index/all-product?mid=SUPE_DOC",
+  "count": 69,
+  "products": [
+    {
+      "id": "252764743",
+      "name": "Ascend HDK",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/ascend-hdk-pid-252764743"
+    },
+    {
+      "id": "258915651",
+      "name": "Ascend Inference Solution",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/ascend-inference-solution-pid-258915651"
+    },
+    {
+      "id": "260323393",
+      "name": "A300I A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a300i-a2-pid-260323393"
+    },
+    {
+      "id": "250702906",
+      "name": "A300T-9000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a300t-9000-pid-250702906"
+    },
+    {
+      "id": "269176616",
+      "name": "Atlas 150",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-150-pid-269176616"
+    },
+    {
+      "id": "256118195",
+      "name": "Atlas 300T Pro",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-300t-pro-pid-256118195"
+    },
+    {
+      "id": "266151795",
+      "name": "Atlas 350",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-350-pid-266151795"
+    },
+    {
+      "id": "257318009",
+      "name": "Atlas 500K Pro 3000K",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-500k-pro-3000k-pid-257318009"
+    },
+    {
+      "id": "257318241",
+      "name": "Atlas 800K 3000K",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800k-3000k-pid-257318241"
+    },
+    {
+      "id": "250702818",
+      "name": "A800-9000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a800-9000-pid-250702818"
+    },
+    {
+      "id": "250702809",
+      "name": "A800-9010",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a800-9010-pid-250702809"
+    },
+    {
+      "id": "250702827",
+      "name": "A800-9020",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a800-9020-pid-250702827"
+    },
+    {
+      "id": "269176465",
+      "name": "Atlas 650",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-650-pid-269176465"
+    },
+    {
+      "id": "268873481",
+      "name": "Atlas 650E",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-650e-pid-268873481"
+    },
+    {
+      "id": "261457531",
+      "name": "Atlas 800I A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800i-a2-pid-261457531"
+    },
+    {
+      "id": "268645281",
+      "name": "Atlas 800I A3 Server",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800i-a3-server-pid-268645281"
+    },
+    {
+      "id": "269714819",
+      "name": "Atlas 800I A3 Server Lite",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800i-a3-server-lite-pid-269714819"
+    },
+    {
+      "id": "254184887",
+      "name": "Atlas 800T A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800t-a2-pid-254184887"
+    },
+    {
+      "id": "267607549",
+      "name": "TaiShan 260",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/taishan-260-pid-267607549"
+    },
+    {
+      "id": "250702933",
+      "name": "A200-3000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a200-3000-pid-250702933"
+    },
+    {
+      "id": "250702915",
+      "name": "A300-3000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a300-3000-pid-250702915"
+    },
+    {
+      "id": "251560253",
+      "name": "A300-3010",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a300-3010-pid-251560253"
+    },
+    {
+      "id": "251168992",
+      "name": "A500 Pro-3000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a500-pro-3000-pid-251168992"
+    },
+    {
+      "id": "250702836",
+      "name": "A500-3000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a500-3000-pid-250702836"
+    },
+    {
+      "id": "250743589",
+      "name": "A500-3010",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a500-3010-pid-250743589"
+    },
+    {
+      "id": "250743608",
+      "name": "A800-3000",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a800-3000-pid-250743608"
+    },
+    {
+      "id": "250743617",
+      "name": "A800-3010",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/a800-3010-pid-250743617"
+    },
+    {
+      "id": "23464086",
+      "name": "Atlas 200",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-200-pid-23464086"
+    },
+    {
+      "id": "254411267",
+      "name": "Atlas 200I A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-200i-a2-pid-254411267"
+    },
+    {
+      "id": "254412173",
+      "name": "Atlas 200I DK A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-200i-dk-a2-pid-254412173"
+    },
+    {
+      "id": "263024819",
+      "name": "Atlas 200I Pro",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-200i-pro-pid-263024819"
+    },
+    {
+      "id": "255276157",
+      "name": "Atlas 200I SoC A1",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-200i-soc-a1-pid-255276157"
+    },
+    {
+      "id": "252823107",
+      "name": "Atlas 300I Duo",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-300i-duo-pid-252823107"
+    },
+    {
+      "id": "251052354",
+      "name": "Atlas 300I Pro",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-300i-pro-pid-251052354"
+    },
+    {
+      "id": "256209253",
+      "name": "Atlas 300V",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-300v-pid-256209253"
+    },
+    {
+      "id": "253542321",
+      "name": "Atlas 300V Pro",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-300v-pro-pid-253542321"
+    },
+    {
+      "id": "254412305",
+      "name": "Atlas 500 A2",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-500-a2-pid-254412305"
+    },
+    {
+      "id": "263025375",
+      "name": "Atlas 800I A2 2UP",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/atlas-800i-a2-2up-pid-263025375"
+    },
+    {
+      "id": "262902443",
+      "name": "S920L08",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/s920l08-pid-262902443"
+    },
+    {
+      "id": "267076760",
+      "name": "S920L18",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/s920l18-pid-267076760"
+    },
+    {
+      "id": "262272176",
+      "name": "S920S08",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/s920s08-pid-262272176"
+    },
+    {
+      "id": "261038615",
+      "name": "S920X08",
+      "category": "边缘计算与一体机",
+      "url": "https://support.huawei.com/enterprise/zh/edge-computing-and-server/s920x08-pid-261038615"
+    },
+    {
+      "id": "267630364",
+      "name": "Ascend Component Solution",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/ascend-component-solution-pid-267630364"
+    },
+    {
+      "id": "252764743",
+      "name": "Ascend HDK",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/ascend-hdk-pid-252764743"
+    },
+    {
+      "id": "258915651",
+      "name": "Ascend Inference Solution",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/ascend-inference-solution-pid-258915651"
+    },
+    {
+      "id": "258915853",
+      "name": "Ascend Training Solution",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/ascend-training-solution-pid-258915853"
+    },
+    {
+      "id": "264778623",
+      "name": "Atlas PoDManager",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-podmanager-pid-264778623"
+    },
+    {
+      "id": "251168373",
+      "name": "CANN",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/cann-pid-251168373"
+    },
+    {
+      "id": "263594706",
+      "name": "LingQu Computing Link",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/lingqu-computing-link-pid-263594706"
+    },
+    {
+      "id": "258003841",
+      "name": "LingQu Computing Network",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/lingqu-computing-network-pid-258003841"
+    },
+    {
+      "id": "265905130",
+      "name": "Management Ethernet Switching",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/management-ethernet-switching-pid-265905130"
+    },
+    {
+      "id": "261803968",
+      "name": "MindIE",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/mindie-pid-261803968"
+    },
+    {
+      "id": "251913966",
+      "name": "MindStudio",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/mindstudio-pid-251913966"
+    },
+    {
+      "id": "252501207",
+      "name": "MindX",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/mindx-pid-252501207"
+    },
+    {
+      "id": "263566917",
+      "name": "A200I A2 Box",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/a200i-a2-box-pid-263566917"
+    },
+    {
+      "id": "263648384",
+      "name": "A200T A3 Box8",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/a200t-a3-box8-pid-263648384"
+    },
+    {
+      "id": "256864185",
+      "name": "Atlas 200T A2 Box16",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-200t-a2-box16-pid-256864185"
+    },
+    {
+      "id": "264117745",
+      "name": "Atlas 800I A3",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-800i-a3-pid-264117745"
+    },
+    {
+      "id": "261716443",
+      "name": "Atlas 800T A3",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-800t-a3-pid-261716443"
+    },
+    {
+      "id": "266151853",
+      "name": "Atlas 850",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-850-pid-266151853"
+    },
+    {
+      "id": "265102853",
+      "name": "Atlas 850E",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-850e-pid-265102853"
+    },
+    {
+      "id": "267122247",
+      "name": "Atlas 350L SuperSuite",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-350l-supersuite-pid-267122247"
+    },
+    {
+      "id": "251351307",
+      "name": "A900-9000",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/a900-9000-pid-251351307"
+    },
+    {
+      "id": "254184911",
+      "name": "Atlas 900 A2 PoD",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-900-a2-pod-pid-254184911"
+    },
+    {
+      "id": "261207247",
+      "name": "Atlas 900 A3 SuperPoD",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-900-a3-superpod-pid-261207247"
+    },
+    {
+      "id": "261439781",
+      "name": "Atlas 9000 A3 SuperPoD",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-9000-a3-superpod-pid-261439781"
+    },
+    {
+      "id": "256118139",
+      "name": "Atlas 900T PoD Lite",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-900t-pod-lite-pid-256118139"
+    },
+    {
+      "id": "263550474",
+      "name": "Atlas 950 SuperPoD",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-950-superpod-pid-263550474"
+    },
+    {
+      "id": "268013805",
+      "name": "Atlas 950 SuperPoD Flex",
+      "category": "昇腾计算",
+      "url": "https://support.huawei.com/enterprise/zh/atlas-computing/atlas-950-superpod-flex-pid-268013805"
+    }
+  ]
+}

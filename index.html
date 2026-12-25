@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="昇腾服务器大模型适配清单查询网站 - 数据自动同步自 vLLM Ascend + vLLM Omni 官方支持矩阵">
+  <meta name="description" content="昇腾服务器大模型适配清单查询网站 - 数据自动同步自昇腾模型生态（Ascend Model Ecosystem）">
   <meta property="og:title" content="昇腾服务器大模型适配清单">
-  <meta property="og:description" content="查询大模型在华为昇腾平台上的适配状态与性能指南 | 数据自动同步自 vLLM Ascend + vLLM Omni">
+  <meta property="og:description" content="查询大模型在华为昇腾平台上的适配状态与性能指南 | 数据自动同步自昇腾模型生态（Ascend Model Ecosystem）">
   <meta property="og:type" content="website">
   <title>昇腾服务器大模型适配清单</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
     </div>
     <div class="header-stats">
       <div class="header-stat">📦 <span data-i18n="stat.models">已收录 <strong id="modelCount">0</strong> 个模型</span></div>
-      <div class="header-stat">🖥️ <span data-i18n="stat.hardware"><strong id="hardwareCount">0</strong> 款服务器型号</span></div>
+      <div class="header-stat">🖥️ <span data-i18n="stat.hardware"><strong id="hardwareCount">0</strong> 款AI硬件产品</span></div>
       <div class="header-stat">🏷️ <span data-i18n="stat.categories"><strong id="categoryCount">0</strong> 个类别</span></div>
       <div class="header-stat">📅 <span id="dataDate" data-i18n="stat.date">加载中...</span></div>
     </div>
@@ -49,45 +49,42 @@
 
 <nav class="nav-bar">
   <div class="container">
-    <div class="nav-dropdown" id="hardwareDropdown" data-auth-role="member">
-      <button class="nav-btn dropdown-toggle" id="hardwareToggle" data-i18n="nav.hardwareGlobal" aria-haspopup="true" aria-expanded="false">🖥️ 全球AI硬件 ▾</button>
-      <div class="dropdown-menu">
-        <button class="dropdown-item" data-section="ascend-hardware-nv" data-i18n="nav.hardwareNv">🟢 NV产品</button>
-        <button class="dropdown-item" data-section="ascend-hardware" data-i18n="nav.hardwareAscend">🔷 昇腾产品</button>
-        <button class="dropdown-item" data-section="ascend-hardware-muxi" data-i18n="nav.hardwareMuxi">🟣 沐曦产品</button>
-      </div>
-    </div>
     <div class="nav-dropdown" id="globalDropdown">
       <button class="nav-btn dropdown-toggle active" id="globalToggle" data-i18n="nav.global" aria-haspopup="true" aria-expanded="false">📋 模型清单 ▾</button>
       <div class="dropdown-menu">
-        <button class="dropdown-item active" data-section="browse" data-i18n="nav.browse">📋 昇腾适配清单</button>
-        <button class="dropdown-item" data-section="mindie-models" data-i18n="nav.mindie">🧩 MindIE 模型</button>
-        <button class="dropdown-item" data-section="train-models" data-i18n="nav.train">📚 昇腾大模型训练清单</button>
-        <button class="dropdown-item" data-section="acl-models" data-i18n="nav.acl">🔬 昇腾小模型清单</button>
+        <button class="dropdown-item active" data-section="ascend-adapter" data-i18n="nav.ascendAdapter">📦 昇腾模型适配清单</button>
         <button class="dropdown-item" data-section="global-models" data-view="list" data-i18n="nav.globalList">🌍 全球AI大模型</button>
         <button class="dropdown-item" data-section="global-models" data-view="hot" data-i18n="nav.globalHot">📈 最热排行</button>
+        <button class="dropdown-item" data-section="browse" data-i18n="nav.browse">📋 昇腾适配清单【测试中】</button>
       </div>
     </div>
-    <button class="nav-btn" data-section="benchmarks" data-i18n="nav.benchmarks" data-auth-role="member">📊 评测基准</button>
-    <a class="nav-btn" href="token_calculator.html" style="text-decoration:none;cursor:pointer" data-auth-role="member">🧮 LLM Token 计算器</a>
-    <a class="nav-btn" href="performance_query.html" style="text-decoration:none;cursor:pointer" data-auth-role="member">🧭 售前选型工作台</a>
-    <a class="nav-btn" href="quote.html" style="text-decoration:none;cursor:pointer" data-auth-role="member">💼 AI使能报价器</a>
+    <div class="nav-dropdown" id="hardwareDropdown" data-auth-role="member">
+      <button class="nav-btn dropdown-toggle" id="hardwareToggle" data-i18n="nav.hardwareGlobal" aria-haspopup="true" aria-expanded="false">🖥️ 全球AI硬件 ▾</button>
+      <div class="dropdown-menu">
+        <button class="dropdown-item" data-section="global-hardware" data-i18n="nav.hardwareGlobalOverview">🌐 全厂商总览</button>
+      </div>
+    </div>
+    <a class="nav-btn" href="performance_query.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer" data-auth-role="member">🧭 售前选型工作台</a>
+    <a class="nav-btn" href="quote.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer" data-auth-role="member">💼 AI使能报价器</a>
     <div class="nav-dropdown" id="compareDropdown">
       <button class="nav-btn dropdown-toggle" id="compareToggle" data-i18n="nav.compare" aria-haspopup="true" aria-expanded="false">⚖️ 产品对比 ▾</button>
       <div class="dropdown-menu">
-        <button class="dropdown-item" data-section="compare-models" data-i18n="nav.compareModels">🤖 大模型对比</button>
-        <button class="dropdown-item" data-section="compare-hardware" data-i18n="nav.compareHardware" data-auth-role="member">🖥️ 服务器硬件产品对比</button>
+        <button class="dropdown-item" data-section="compare-models" data-new-tab data-i18n="nav.compareModels">🤖 大模型对比</button>
+        <button class="dropdown-item" data-section="compare-hardware" data-new-tab data-i18n="nav.compareHardware" data-auth-role="member">🖥️ 服务器硬件产品对比</button>
+        <button class="dropdown-item" data-section="compare-global-hardware" data-new-tab data-i18n="nav.compareGlobalHardware" data-auth-role="member">🌐 全球硬件产品对比</button>
       </div>
     </div>
+    <a class="nav-btn" href="token_calculator.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer" data-auth-role="member">🧮 LLM Token 计算器</a>
+    <button class="nav-btn" data-section="benchmarks" data-i18n="nav.benchmarks" data-auth-role="member">📊 评测基准</button>
   </div>
 </nav>
 
 <div class="container">
 
   <!-- Browse Section -->
-  <div class="section active" id="section-browse">
+  <div class="section" id="section-browse">
     <div class="search-bar">
-      <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索模型名称、开发者、标签..." oninput="filterModels()">
+      <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索模型名称、开发者、标签..." oninput="onModelSearchInput()">
       <select class="filter-select" id="categoryFilter" onchange="filterModels()">
         <option value="all">全部分类</option>
       </select>
@@ -129,8 +126,36 @@
     </div>
   </div>
 
+  <!-- Global AI Hardware Overview Section -->
+  <div class="section" id="section-global-hardware">
+    <div class="section-header">
+      <h2 data-i18n="hardwareGlobal.title">🌐 全球AI硬件总览</h2>
+      <p data-i18n="hardwareGlobal.subtitle" style="color:var(--color-text-secondary);margin-top:8px">多厂商 AI 加速卡 / 模组 / 服务器参数总览，按厂商与产品形态归类</p>
+    </div>
+    <div class="ghw-vendor-tabs" id="ghwVendorTabs"></div>
+    <div class="ghw-toolbar">
+      <div class="search-bar">
+        <input type="text" class="search-input" id="ghwSearchInput" placeholder="🔍 搜索产品名称、厂商、核心类型..." oninput="filterGlobalHardware()">
+        <select class="filter-select" id="ghwTypeFilter" onchange="filterGlobalHardware()">
+          <option value="all">全部形态</option>
+        </select>
+      </div>
+      <div class="ghw-view-toggle" id="ghwViewToggle" role="group" aria-label="视图切换">
+        <button class="ghw-view-btn active" type="button" data-view="card" onclick="setGhwView('card')" data-i18n="hardwareGlobal.viewCard">卡片视图</button>
+        <button class="ghw-view-btn" type="button" data-view="list" onclick="setGhwView('list')" data-i18n="hardwareGlobal.viewList">列表视图</button>
+      </div>
+    </div>
+    <div class="ghw-summary" id="ghwSummary"></div>
+    <div class="ascend-hardware-grid" id="globalHardwareGrid"></div>
+    <div class="ghw-list-wrap" id="globalHardwareList" style="display:none"></div>
+    <div class="empty-state" id="ghwEmptyState" style="display:none">
+      <div class="icon">🔍</div>
+      <p data-i18n="hardwareGlobal.empty">没有找到匹配的硬件，试试其他关键词</p>
+    </div>
+  </div>
+
   <!-- Ascend Hardware Section -->
-  <div class="section" id="section-ascend-hardware">
+  <div class="section" id="section-ascend-hardware" style="display:none">
     <div class="section-header">
       <h2 data-i18n="hardwareAscend.title">🔷 昇腾产品</h2>
       <p data-i18n="hardwareAscend.subtitle" style="color:var(--color-text-secondary);margin-top:8px">华为昇腾计算产品线 · 服务器硬件与加速卡</p>
@@ -141,6 +166,8 @@
         <option value="all">全部类型</option>
         <option value="中心训练硬件">中心训练硬件</option>
         <option value="中心推理硬件">中心推理硬件</option>
+        <option value="加速卡">加速卡</option>
+        <option value="边缘设备">边缘设备</option>
       </select>
       <select class="filter-select" id="hwChipFilter" onchange="filterAscendHardware()">
         <option value="all">全部芯片</option>
@@ -161,7 +188,7 @@
 
   <!-- NV Products Section (占位) -->
   <!-- NV Products Section -->
-  <div class="section" id="section-ascend-hardware-nv">
+  <div class="section" id="section-ascend-hardware-nv" style="display:none">
     <div class="section-header">
       <h2 data-i18n="hardwareNv.title">🟢 NV产品</h2>
       <p data-i18n="hardwareNv.subtitle" style="color:var(--color-text-secondary);margin-top:8px">NVIDIA 服务器硬件与加速卡产品</p>
@@ -186,7 +213,7 @@
   </div>
 
   <!-- Muxi Products Section (占位) -->
-  <div class="section" id="section-ascend-hardware-muxi">
+  <div class="section" id="section-ascend-hardware-muxi" style="display:none">
     <div class="section-header">
       <h2 data-i18n="hardwareMuxi.title">🟣 沐曦产品</h2>
       <p data-i18n="hardwareMuxi.subtitle" style="color:var(--color-text-secondary);margin-top:8px">沐曦 GPU 服务器硬件与加速卡产品</p>
@@ -198,7 +225,7 @@
   </div>
 
   <!-- ACL PyTorch Small Models Section -->
-  <div class="section" id="section-acl-models">
+  <div class="section" id="section-acl-models" style="display:none">
     <div class="section-header">
       <h2>🔬 小模型清单</h2>
       <p style="color:var(--color-text-secondary);margin-top:8px">基于 <a href="https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/ACL_PyTorch/ModeList.md" target="_blank" style="color:var(--color-primary)">ACL_PyTorch</a> 和 <a href="https://gitcode.com/Ascend/ModelZoo-PyTorch/tree/master/PyTorch" target="_blank" style="color:var(--color-primary)">PyTorch</a> 目录，展示昇腾平台支持的推理和训练小模型</p>
@@ -287,7 +314,7 @@
   </div>
 
   <!-- Train Models Section -->
-  <div class="section" id="section-train-models">
+  <div class="section" id="section-train-models" style="display:none">
     <div class="section-header">
       <h2>📚 训练模型清单</h2>
       <p style="color:var(--color-text-secondary);margin-top:8px">基于 MindSpeed-MM 和 MindSpeed-LLM 官方文档，展示昇腾平台支持的训练模型列表</p>
@@ -313,6 +340,61 @@
     <div id="trainModelGrid" class="train-model-grid"></div>
     <div id="trainPagination" class="pagination"></div>
     <div id="trainLoading" class="loading" style="display:none">加载中...</div>
+  </div>
+
+  <!-- 昇腾大模型适配清单 Section -->
+  <div class="section active" id="section-ascend-adapter">
+    <div class="section-header">
+      <h2>📦 昇腾模型适配清单</h2>
+    </div>
+    <div class="aa-category-tabs" id="aaCategoryTabs"></div>
+    <div class="aa-controls">
+      <input type="text" class="search-input" id="aaSearchInput" placeholder="🔍 搜索模型名称、厂商、系列..." oninput="filterAscendAdapter()">
+      <select class="filter-select" id="aaStatusFilter" onchange="filterAscendAdapter()">
+        <option value="all">适配状态</option>
+        <option value="已适配">已适配</option>
+        <option value="待验证">待验证</option>
+      </select>
+      <select class="filter-select" id="aaTypeFilter" onchange="filterAscendAdapter()">
+        <option value="all">全部类型</option>
+      </select>
+      <select class="filter-select" id="aaVendorFilter" onchange="filterAscendAdapter()">
+        <option value="all">全部厂商</option>
+      </select>
+      <select class="filter-select" id="aaHardwareFilter" onchange="filterAscendAdapter()">
+        <option value="all">全部硬件</option>
+      </select>
+      <select class="filter-select" id="aaFrameworkFilter" onchange="filterAscendAdapter()">
+        <option value="all">全部框架</option>
+      </select>
+      <select class="filter-select" id="aaTiFilter" onchange="filterAscendAdapter()">
+        <option value="all">推理/训练</option>
+        <option value="推理">推理</option>
+        <option value="训练">训练</option>
+      </select>
+      <div class="aa-view-toggle" id="aaViewToggle" role="group" aria-label="视图切换">
+        <button class="ghw-view-btn active" type="button" data-view="card" onclick="setAaView('card')">📇 卡片</button>
+        <button class="ghw-view-btn" type="button" data-view="list" onclick="setAaView('list')">📋 列表</button>
+      </div>
+    </div>
+    <div id="aaMetaInfo" style="margin-bottom:12px;font-size:0.85rem;color:var(--color-text-secondary)"></div>
+    <div id="aaGridContainer">
+      <div class="loading" id="aaLoadingIndicator">
+        <div class="spinner"></div>
+        <p>正在加载昇腾模型适配清单...</p>
+      </div>
+    </div>
+    <div class="model-grid" id="aaModelGrid" style="display:none"></div>
+    <div class="empty-state" id="aaEmptyState" style="display:none">
+      <div class="icon">🔍</div>
+      <p>没有找到匹配的模型，试试其他关键词</p>
+    </div>
+    <div class="pagination" id="aaPagination" style="display:none">
+      <button class="pagination-btn" id="aaPagePrev" onclick="aaGoPage(aaCurrentPage - 1)" disabled>‹</button>
+      <div id="aaPageNumbers"></div>
+      <button class="pagination-btn" id="aaPageNext" onclick="aaGoPage(aaCurrentPage + 1)" disabled>›</button>
+      <span class="pagination-info" id="aaPageInfo"></span>
+    </div>
   </div>
 
   <!-- Global AI Models Section -->
@@ -546,6 +628,45 @@
     </div>
   </div>
 
+  <!-- Global Hardware Compare Section -->
+  <div class="section" id="section-compare-global-hardware">
+    <div class="section-header">
+      <h2 data-i18n="compareGlobalHardware.title">🌐 全球硬件产品对比</h2>
+      <p data-i18n="compareGlobalHardware.subtitle">从全球多厂商硬件中选择多个产品，并排对比关键规格参数</p>
+    </div>
+    <div class="dl-compare-hero-tip">
+      <span>💡</span>
+      <span data-i18n="compareGlobalHardware.tip">至少选择 2 个产品后点击「生成对比」；也可从全球硬件总览的卡片直接加入对比。</span>
+    </div>
+    <div class="dl-compare-grid">
+      <div class="dl-compare-card" style="grid-column: 1 / -1">
+        <div class="dl-card-header dl-card-header--hw">
+          <span class="dl-card-num">1</span>
+          <span data-i18n="compareGlobalHardware.cardList">🌐 全球硬件产品</span>
+          <span class="dl-card-count"><span data-i18n="compareModels.selected">已选</span>: <b id="dlGhCompareCount">0</b></span>
+        </div>
+        <div class="dl-card-body">
+          <div class="dl-selected" id="dlGhCompareSelected">
+            <span class="dl-selected-empty" data-i18n="compareGlobalHardware.noSelected">暂未选择产品</span>
+          </div>
+          <div class="ghw-compare-filters">
+            <select class="filter-select" id="dlGhCompareVendor" onchange="filterCompareGhList()">
+              <option value="all" data-i18n="compareGlobalHardware.allVendors">全部厂商</option>
+            </select>
+          </div>
+          <div class="dl-search">
+            <input type="text" id="dlGhCompareSearch" placeholder="🔍 搜索产品名称、厂商、核心类型..." data-i18n="compareGlobalHardware.search" oninput="filterCompareGhList()" autocomplete="off">
+          </div>
+          <ul class="dl-select-list" id="dlGhCompareList"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="dl-compare-actions">
+      <button class="dl-generate-btn" id="dlGhCompareBtn" onclick="runGlobalHardwareCompare()" disabled>⚡ <span data-i18n="compareGlobalHardware.generate">生成对比</span></button>
+      <span class="dl-generate-hint" id="dlGhCompareHint" data-i18n="compareGlobalHardware.generateHint">至少选择 2 个产品后再生成对比</span>
+    </div>
+  </div>
+
 </div>
 
 <footer>
@@ -568,14 +689,16 @@
 <script>let models = []; let dataSource = 'local';</script>
 <script src="js/hardware.js"></script>
 <script src="js/nv-hardware.js"></script>
-<script src="js/models.js"></script>
+<script src="js/global-hardware.js?v=5"></script>
+<script src="js/models.js?v=3"></script>
 <script src="js/train-models.js"></script>
 <script src="js/acl-models.js"></script>
 <script src="js/mindie-models.js"></script>
 <script src="js/global-models.js"></script>
+<script src="js/ascend-adapter.js?v=2"></script>
 <script src="js/hot-models.js"></script>
 <script src="js/benchmarks.js"></script>
-<script src="js/compare.js"></script>
+<script src="js/compare.js?v=11"></script>
 <script src="js/i18n.js"></script>
 <script src="js/auth.js"></script>
 <script>

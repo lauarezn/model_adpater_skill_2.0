@@ -1,0 +1,61 @@
+[
+  {
+    "id": "P202612211753332",
+    "created_at": "2026-12-21 17:53:33",
+    "updated_at": "2026-12-21 17:53:33",
+    "created_by": "admin",
+    "customer": "",
+    "scenario": "智能问答",
+    "title": "Atlas 950 SuperPoD 547T vs 申威-A1 对比",
+    "model": "",
+    "ids": [
+      "ghw-1",
+      "ghw-160"
+    ],
+    "selected_devices": [
+      {
+        "id": "ghw-1",
+        "name": "Atlas 950 SuperPoD 547T",
+        "cards": 64
+      },
+      {
+        "id": "ghw-160",
+        "name": "申威-A1",
+        "cards": 16
+      }
+    ],
+    "quote_id": "",
+    "quote": null,
+    "constraints": {},
+    "summary": "",
+    "share_token": "8293ee1c5027df2c"
+  },
+  {
+    "id": "P202612150931311",
+    "created_at": "2026-12-15 09:31:31",
+    "updated_at": "2026-12-15 09:31:31",
+    "created_by": "admin",
+    "customer": "某政务云",
+    "scenario": "智能问答",
+    "title": "某政务云大模型扩容",
+    "model": "DeepSeek-R1-671B",
+    "ids": [
+      "ghw-12",
+      "ghw-15"
+    ],
+    "selected_devices": [
+      {
+        "id": "ghw-12",
+        "name": "Atlas800I A3 560T",
+        "cards": 8
+      }
+    ],
+    "quote_id": "",
+    "quote": null,
+    "constraints": {
+      "input_len": 4096
+    },
+    "summary": "8卡昇腾集群部署RAG",
+    "share_token": "f531230b21868598"
+  }
+]

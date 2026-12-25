@@ -13,6 +13,13 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
+  <!-- 认证模块：同步加载并在页面脚本执行前安装 fetch 拦截器。
+       售前选型工作台的 /admin/api/performance/* 接口要求 member+ 登录，
+       必须确保页面内任何 fetch（含加载时立即发起的 models/filters）都携带 Bearer token。 -->
+  <script src="js/auth.js"></script>
+  <script>
+    if (window.Auth) { Auth.init(); }
+  </script>
   <style>
     html, body { height: 100%; margin: 0; }
     .calc-page, body.calc-page {
@@ -41,7 +48,7 @@
     }
     .detail-header .back-link:hover { text-decoration: underline; }
     .detail-content { flex: 1; background: var(--color-bg); padding: 28px 0 60px; }
-    .calc-wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .calc-wrap { max-width: 1600px; margin: 0 auto; padding: 0 24px; }
 
     .calc-block {
       background: var(--color-bg);
@@ -212,6 +219,12 @@
     .satisfy ul { margin: 4px 0 0; padding-left: 18px; }
     .satisfy .advice { margin-top: 4px; color: var(--color-text-secondary); }
 
+    .dev-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .dev-action .btn { padding: 4px 12px; font-size: 0.8rem; }
+    .dev-ref-note { color: var(--color-text-tertiary); font-size: 0.74rem; }
+    .fb-header { font-size: 0.9rem; font-weight: 600; margin-bottom: 12px; padding: 8px 12px; background: var(--color-bg-secondary); border-radius: 8px; }
+    .fb-card .dev-card-title a { font-size: 0.8rem; }
+
     .ai-rec { font-weight: 700; color: var(--color-accent); }
     .ai-rec.na { color: var(--color-text-tertiary); }
     .advice-bad { color: var(--color-error); padding: 4px 0; }
@@ -266,7 +279,9 @@
     .wb-tab:hover { border-color: var(--color-primary); color: var(--color-text); }
     .wb-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
     .wb-pane { display: none; }
-    .wb-pane.active { display: block; }
+    .wb-pane.active { display: block; min-height: calc(100vh - 220px); }
+    .kvc-frame-wrap { border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+    .kvc-frame { display: block; width: 100%; height: calc(100vh - 220px); min-height: 900px; border: 0; }
 
     /* 三级推荐（并入 Tab 1） */
     .pr-result-block { display: none; }
@@ -330,6 +345,10 @@
         <button class="wb-tab active" onclick="switchTab('rec', this)">🎯 需求驱动推荐</button>
         <button class="wb-tab" onclick="switchTab('query', this)">🔍 按模型精确查询</button>
         <button class="wb-tab" onclick="switchTab('adv', this)">⚙️ 高级筛选对比</button>
+        <button class="wb-tab" onclick="switchTab('kvc', this)">🧮 推理资源评估</button>
+        <button class="wb-tab" onclick="switchTab('msm', this)">🛠️ 场景化极致性能</button>
+        <button class="wb-tab" onclick="switchTab('e2e', this)">🤖 端到端 Agent 流水线</button>
+        <button class="wb-tab" onclick="switchTab('cd', this)">📰 社区日报</button>
       </div>
 
       <!-- Tab 1：需求驱动推荐（三级推荐 + 实测融合选型） -->
@@ -665,6 +684,46 @@
       </div>
       </div><!-- /pane-adv -->
 
+      <!-- Tab 4：KV Cache 容量计算（集成 kv-calculator） -->
+      <div class="wb-pane" id="pane-kvc">
+        <div class="calc-block">
+          <h3>🧮 推理资源评估 <span class="sub">昇腾 NPU 显存建模 · 数据与前端计算器同源（vLLM-Ascend 口径）</span></h3>
+          <div class="kvc-frame-wrap">
+            <iframe id="kvcFrame" class="kvc-frame" title="推理资源评估" src="about:blank"></iframe>
+          </div>
+        </div>
+      </div><!-- /pane-kvc -->
+
+      <!-- Tab 5：场景化极致性能（实测优先 · 缓存 · msmodeling 仿真 · 部署脚本） -->
+      <div class="wb-pane" id="pane-msm">
+        <div class="calc-block">
+          <h3>🛠️ 场景化极致性能 <span class="sub">实测优先 · 缓存复用 · msmodeling 仿真寻优 · 自动生成 vLLM 部署脚本</span></h3>
+          <div class="kvc-frame-wrap">
+            <iframe id="msmFrame" class="kvc-frame" title="场景化极致性能" src="about:blank"></iframe>
+          </div>
+        </div>
+      </div><!-- /pane-msm -->
+
+      <!-- Tab 7：端到端 Agent 流水线（对话式交互窗口） -->
+      <div class="wb-pane" id="pane-e2e">
+        <div class="calc-block">
+          <h3>🤖 端到端 Agent 流水线 <span class="sub">对话式：需求解析 → 技术建议书 → 服务建议书+报价 → 作战包</span></h3>
+          <div class="kvc-frame-wrap">
+            <iframe id="e2eFrame" class="kvc-frame" title="端到端 Agent 流水线" src="about:blank"></iframe>
+          </div>
+        </div>
+      </div><!-- /pane-e2e -->
+
+      <!-- Tab 6：社区日报（集成 vLLM-Ascend 社区洞察看板） -->
+      <div class="wb-pane" id="pane-cd">
+        <div class="calc-block">
+          <h3>📰 社区日报 <span class="sub">vLLM-Ascend 社区洞察看板 · 模型 / Issue / 特性 / 社区状态（来源：community-daily）</span></h3>
+          <div class="kvc-frame-wrap">
+            <iframe id="cdFrame" class="kvc-frame" title="社区日报看板" src="about:blank"></iframe>
+          </div>
+        </div>
+      </div><!-- /pane-cd -->
+
     </div>
   </div>
 
@@ -675,6 +734,46 @@
       document.querySelectorAll('.wb-pane').forEach(function (p) { p.classList.remove('active'); });
       btn.classList.add('active');
       document.getElementById('pane-' + name).classList.add('active');
+      if (name === 'kvc') {
+        var f = document.getElementById('kvcFrame');
+        var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'pae-theme', theme: theme }, '*');
+      }
+      if (name === 'msm') {
+        var mf = document.getElementById('msmFrame');
+        var msmTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        if (mf && (!mf.getAttribute('src') || mf.getAttribute('src') === 'about:blank')) {
+          mf.src = '/msmodeling/perf?embed=1&theme=' + msmTheme;
+        } else if (mf && mf.contentWindow) {
+          mf.contentWindow.postMessage({ type: 'pae-theme', theme: msmTheme }, '*');
+        }
+      }
+      if (name === 'e2e') {
+        var ef = document.getElementById('e2eFrame');
+        var e2eTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        if (ef && (!ef.getAttribute('src') || ef.getAttribute('src') === 'about:blank')) {
+          ef.src = 'presales_end2end_chat.html?embed=1&theme=' + e2eTheme;
+        } else if (ef && ef.contentWindow) {
+          ef.contentWindow.postMessage({ type: 'pae-theme', theme: e2eTheme }, '*');
+        }
+      }
+      if (name === 'cd') {
+        var cf = document.getElementById('cdFrame');
+        var cdTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        if (cf && (!cf.getAttribute('src') || cf.getAttribute('src') === 'about:blank')) {
+          cf.src = 'community-daily/frontend/index.html?embed=1&theme=' + cdTheme;
+        } else if (cf && cf.contentWindow) {
+          cf.contentWindow.postMessage({ type: 'pae-theme', theme: cdTheme }, '*');
+        }
+      }
+    }
+
+    // ============ KV Cache 计算器（kv-calculator 内嵌） ============
+    function initKvcFrame() {
+      var f = document.getElementById('kvcFrame');
+      if (!f) return;
+      var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      f.src = 'kv-calculator/frontend/kv-calculator/index.html?embed=1&theme=' + theme;
     }
 
     // ============ 状态 ============
@@ -701,6 +800,12 @@
       var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', cur);
       try { localStorage.setItem('dl-theme', cur); } catch (e) {}
+      ['kvcFrame', 'cdFrame', 'msmFrame', 'e2eFrame'].forEach(function (id) {
+        var f = document.getElementById(id);
+        if (f && f.contentWindow && f.getAttribute('src') !== 'about:blank') {
+          f.contentWindow.postMessage({ type: 'pae-theme', theme: cur }, '*');
+        }
+      });
     }
 
     // ============ 高级筛选区折叠 ============
@@ -742,7 +847,7 @@
 
       fetch('/admin/api/performance/recommend?model=' + encodeURIComponent(model))
         .then(function (r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
+          if (!r.ok) { var e = new Error('HTTP ' + r.status); e.httpStatus = r.status; throw e; }
           return r.json();
         })
         .then(function (d) {
@@ -754,7 +859,15 @@
             ' / 官方推荐 ' + recDevices.filter(function (x) { return x.source === '官方推荐'; }).length + '）';
         })
         .catch(function (err) {
-          msg.className = 'status-msg error'; msg.textContent = '❌ 查询失败：' + (err && err.message ? err.message : '未知错误');
+          var hint = (err && err.message) || '未知错误';
+          // 401 = 未登录/登录过期：提示登录后再查询
+          if (err && err.httpStatus === 401) {
+            hint = '未登录或登录已过期，请先登录后再查询';
+            if (window.Auth && Auth.showAuthModal) {
+              Auth.showAuthModal(function () { runRecommend(); });
+            }
+          }
+          msg.className = 'status-msg error'; msg.textContent = '❌ 查询失败：' + hint;
         })
         .finally(function () { btn.disabled = false; });
     }
@@ -766,6 +879,28 @@
       if (!recDevices.length) {
         list.innerHTML = '';
         empty.style.display = '';
+        // fallback：无实测但有 models-lite 的部署文档链接
+        var fb = d.fallback || [];
+        if (fb.length) {
+          empty.style.display = 'none';
+          list.innerHTML = '<div class="fb-header">📄 无实测数据，以下为适配清单中已支持的部署方案：</div>' +
+            fb.map(function (f, i) {
+              var hw = f.recommended_hardware ? '<span style="color:var(--color-text-secondary)">支持硬件：' + esc(f.recommended_hardware) + '</span>' : '';
+              var lvl = f.support_level ? ' · <span style="color:#28a745">' + esc(f.support_level) + '</span>' : '';
+              var linkBtn = f.doc_url
+                ? '<a href="' + esc(f.doc_url) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline" style="margin-left:auto">📖 查看部署文档</a>'
+                : '';
+              return '<div class="dev-card fb-card">' +
+                '<div class="dev-card-head">' +
+                  '<div class="dev-card-title"><strong>' + esc(f.model_name) + '</strong>' + linkBtn + '</div>' +
+                '</div>' +
+                '<div class="dev-metrics" style="font-size:0.8rem">' + hw + lvl + '</div>' +
+              '</div>';
+            }).join('');
+          $('bizBlock').style.display = 'none';
+          setStep(2);
+          return;
+        }
         empty.textContent = '未找到「' + esc(d.model) + '」的实测性能数据或官方推荐硬件。\n请尝试其他模型名，或联系技术团队评估。';
         $('bizBlock').style.display = 'none';
         setStep(2);
@@ -795,6 +930,7 @@
             metric('单卡吞吐(tps)', dev.per_card_e2e_tps, true) +
             metric('QPS', dev.qps) +
           '</div>' +
+          devActionHtml(dev) +
           satisfyHtml +
         '</div>';
       }).join('');
@@ -805,6 +941,50 @@
       // 数字用 fmtNum 格式化；字符串（如已拼接的 "1,024/1,024"）原样展示，避免二次转换
       var val = (typeof v === 'string') ? v : fmtNum(v);
       return '<div class="dev-metric"><div class="k">' + k + '</div><div class="v ' + (hl ? 'metric-hl' : '') + '">' + val + '</div></div>';
+    }
+
+    // 设备卡操作区：参数对比跳转 + 加入对比（联动对比页）
+    function devActionHtml(dev) {
+      var gid = dev.device_id;
+      if (!gid) return '';
+      var refNote = '<span class="dev-ref-note">' + esc('设备映射：' + (dev.device_ref_confidence || '无对应')) +
+        (dev.device_ref_note ? '（' + esc(dev.device_ref_note) + '）' : '') + '</span>';
+      return '<div class="dev-action">' +
+        '<button class="btn btn-sm btn-outline" onclick="presalesAddCompare(\'' + encodeURIComponent(gid) + '\',\'' + esc(dev.display || dev.product || gid) + '\',' + (dev.total_cards ? dev.total_cards : 'null') + ')">➕ 加入对比</button>' +
+        refNote + '</div>';
+    }
+
+    // 与对比页共享的待对比设备 id 选集（localStorage）及对应单卡数
+    var PRESALES_COMPARE_KEY = 'presales-compare-ids';
+    var PRESALES_CARDS_KEY = 'presales-compare-cards';
+    function presalesGetCompareIds() {
+      try { return JSON.parse(localStorage.getItem(PRESALES_COMPARE_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function presalesSetCompareIds(ids, cards) {
+      try {
+        localStorage.setItem(PRESALES_COMPARE_KEY, JSON.stringify(ids));
+        localStorage.setItem(PRESALES_CARDS_KEY, JSON.stringify(cards || []));
+      } catch (e) {}
+    }
+    function presalesGetCompareCards() {
+      try { return JSON.parse(localStorage.getItem(PRESALES_CARDS_KEY) || '[]'); } catch (e) { return []; }
+    }
+    // 加入对比：写入选集，≥2 时打开对比页，否则提示再选一台
+    function presalesAddCompare(gidEnc, displayName, cards) {
+      var gid = decodeURIComponent(gidEnc);
+      var name = displayName || gid;
+      var ids = presalesGetCompareIds();
+      var cds = presalesGetCompareCards();
+      if (ids.indexOf(gid) === -1) {
+        ids.push(gid);
+        cds.push(cards || null);
+        presalesSetCompareIds(ids, cds);
+      }
+      if (ids.length >= 2) {
+        window.open('hardware_compare.html?mode=global&ids=' + encodeURIComponent(ids.join(',')), '_blank');
+      } else {
+        alert('✅ 已加入对比「' + name + '」，请再从选型结果中「加入对比」另一个设备后即可打开对比。');
+      }
     }
 
     function renderSatisfy(dev) {
@@ -1341,6 +1521,7 @@
 
     loadModels();
     loadFilters();
+    initKvcFrame();
 
     // ============ 需求驱动推荐 · 三级推荐（模型 > 昇腾适配 > 硬件&TCO） ============
     var PR_LEVEL_CN = {

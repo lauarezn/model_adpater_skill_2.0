@@ -1,0 +1,27 @@
+types {
+    text/html                             html htm;
+    text/css                              css;
+    text/plain                            txt;
+    text/xml                              xml;
+    text/csv                              csv;
+    application/json                      json;
+    application/javascript                js mjs;
+    application/xml                       xsl;
+    application/pdf                       pdf;
+    application/zip                       zip;
+    application/wasm                      wasm;
+    application/vnd.ms-excel              xls;
+    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet xlsx;
+    application/vnd.openxmlformats-officedocument.wordprocessingml.document docx;
+    application/vnd.openxmlformats-officedocument.presentationml.presentation pptx;
+    image/png                             png;
+    image/jpeg                            jpg jpeg;
+    image/gif                             gif;
+    image/webp                            webp;
+    image/svg+xml                         svg svgz;
+    image/x-icon                          ico;
+    font/woff                             woff;
+    font/woff2                            woff2;
+    font/ttf                              ttf;
+    font/otf                              otf;
+}

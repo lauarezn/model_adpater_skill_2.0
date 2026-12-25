@@ -485,6 +485,7 @@
     </div>
   </div>
 
+  <script src="js/auth.js"></script>
   <script>
     // ============ 数据 ============
     // GPU 参数库：型号、带宽、FP16、FP8、显存容量、显存类型、互联带宽、参考价格
@@ -955,12 +956,17 @@
     }
 
     // ============ 启动（并行加载 GPU 参数库 + 模型参数库，再初始化） ============
-    Promise.all([loadGpuLib(), loadModelParams()]).then(function() {
-      initSelects();
-      initGpuCmp();
-      onGpuChange();
-      onModelChange();
-    });
+    function bootPage() {
+      Promise.all([loadGpuLib(), loadModelParams()]).then(function() {
+        initSelects();
+        initGpuCmp();
+        onGpuChange();
+        onModelChange();
+      });
+    }
+
+    // 先恢复登录态并安装全局 fetch 拦截器（自动附加 Authorization），再加载数据
+    if (window.Auth && Auth.init) { Auth.init(bootPage); } else { bootPage(); }
   </script>
 </body>
 </html>

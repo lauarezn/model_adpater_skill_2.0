@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="pae-theme-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社区日报 · vLLM-Ascend 社区洞察看板</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="live" id="live" title="快照是否在一天之内"></span>
+    <div>
+      <h1>vLLM-Ascend 社区洞察看板</h1>
+      <p id="status">正在读取已发布快照…</p>
+    </div>
+  </div>
+  <nav id="modules" class="modules"></nav>
+  <div class="top-actions">
+    <button id="refresh" type="button">重新读取</button>
+  </div>
+</header>
+<div id="warnings" class="warnings" hidden></div>
+<div class="layout">
+  <main id="main" class="main"></main>
+</div>
+<script src="boot.js"></script>
+<script src="features.js"></script>
+<script src="principles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

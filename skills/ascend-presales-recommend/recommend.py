@@ -329,7 +329,7 @@ def step2_ascend(data, candidates):
         level, matched, source = series_match(code, c['name'], ascend_entries, mindie_series, mig_series)
         frameworks = []
         if source == 'mindie':
-            frameworks.append('MindIE')
+            frameworks.append('vLLM')
         elif source == 'acl':
             frameworks.append('ACL/PyTorch')
         elif source == 'ascend':

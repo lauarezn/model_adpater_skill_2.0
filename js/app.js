@@ -92,6 +92,9 @@ async function init() {
       // 加载 NV（NVIDIA）产品数据
       loadNvHardwareData();
 
+      // 加载全球多厂商硬件总览
+      loadGlobalHardwareData();
+
       // 加载 ACL 小模型数据
       loadAclModels();
 

@@ -68,6 +68,11 @@ document.querySelectorAll('.nav-dropdown .dropdown-item').forEach(function (item
   item.addEventListener('click', function (e) {
     e.stopPropagation();
     closeAllDropdowns();
+    // 需在新标签页打开的板块（如产品对比下的各对比页）
+    if (item.dataset.newTab) {
+      window.open(location.pathname + '#' + item.dataset.section, '_blank', 'noopener');
+      return;
+    }
     switchSection(item.dataset.section);
     // 若子项带有 data-view（如「全球AI大模型」下的模型清单/最热排行），在切换板块后同步切换视图
     if (item.dataset.view && typeof window.switchGlobalView === 'function') {
@@ -107,7 +112,7 @@ window.addEventListener('resize', function () {
 })();
 
 // ============ Model Cards ============
-// 变体后缀（用于把同系列变体合并到一张主卡片）
+// 变体后缀（用于详情页收集同系列部署文档链接）
 // 覆盖：硬件(-Ascend/-NPU/-A2/-A3/-Atlas)、量化(-w8a8/-mxfp8/-bf16等)、日期快照(-20260813)
 // 例：DeepSeek-V4-Flash-0731-w8a8-A2-PD、A2ZChromatin-Accessibility-Ascend-NPU 的基础名分别为
 //     DeepSeek-V4-Flash-0731、A2ZChromatin-Accessibility
@@ -117,49 +122,6 @@ const VAR_SUFFIX_RE = new RegExp('(?:-(' + VAR_TOKEN + '))(?:-(' + VAR_TOKEN + '
 // 计算系列基础名（小写 key 用于分组）：剥离变体后缀 + 统一分隔符(下划线/点号/横杠)
 function familyKey(name) {
   return String(name).replace(VAR_SUFFIX_RE, '').replace(/[_\-.]+/g, '-').toLowerCase();
-}
-
-// 计算基础名的展示名（保留原始大小写 + 原分隔符），用于没有精确基础名模型时作为主卡片名
-function baseDisplayName(name) {
-  return String(name).replace(VAR_SUFFIX_RE, '').trim();
-}
-
-// 判断是否为变体（名称末尾带有变体后缀）
-function isQuantHwVariant(name) {
-  return VAR_SUFFIX_RE.test(String(name));
-}
-
-// 按系列基础名合并模型列表：每个系列只保留主卡片（优先基础名模型，否则取第一个），
-// 并把同系列变体的部署文档链接收集到主模型的 variants 字段中。
-function groupByFamily(items) {
-  const groups = {};
-  items.forEach(m => {
-    const key = familyKey(m.name);
-    (groups[key] = groups[key] || []).push(m);
-  });
-  const out = [];
-  Object.keys(groups).forEach(key => {
-    const list = groups[key];
-    // 主卡片：优先名称归一化后恰等于基础名的模型（如 A2ZChromatin-Accessibility），否则取第一个
-    const exact = list.find(m => String(m.name).replace(/[_\-.]+/g, '-').toLowerCase() === key);
-    const main = exact || list[0];
-    const variants = list.filter(m => m !== main);
-    const merged = { ...main };
-    if (variants.length > 0) {
-      merged._variantCount = list.length;
-      merged._variants = variants;
-      // 若没有精确基础名模型，主卡片名显示为基础名（保留原大小写）
-      if (!exact) {
-        const base = baseDisplayName(main.name);
-        if (base && base !== main.name) merged.name = base;
-      }
-    } else {
-      merged._variantCount = 1;
-      merged._variants = [];
-    }
-    out.push(merged);
-  });
-  return out;
 }
 
 function renderModels(data) {
@@ -173,23 +135,31 @@ function renderModels(data) {
   }
   empty.style.display = 'none';
 
-  // 同系列变体合并：每个系列只显示一张主卡片
-  const mergedData = groupByFamily(data);
+  // 根据 docType 返回文档标签和链接文案
+  function docLabelAndLink(m) {
+    const docType = m.docType || '';
+    if (docType === 'deploy') {
+      return { label: '📄 部署文档', linkText: '查看部署指南 →', isDeployDoc: true };
+    } else if (docType === 'intro') {
+      return { label: '📄 模型介绍', linkText: '查看模型介绍 →', isDeployDoc: false };
+    } else if (docType === 'quant') {
+      return { label: '📄 量化说明', linkText: '查看量化说明 →', isDeployDoc: false };
+    }
+    // docType 为空或无法识别时，保持兼容旧数据（视为部署文档）
+    return { label: '📄 部署文档', linkText: '查看部署指南 →', isDeployDoc: true };
+  }
 
-  grid.innerHTML = mergedData.map(m => {
+  // 直接按后端返回的模型名逐条展示，不做同系列变体合并/名称归一化
+  grid.innerHTML = data.map(m => {
     const supportClass = m.supportLevel === '✅ 已支持' ? 'support-supported' :
                          m.supportLevel === '🔵 实验性' ? 'support-experimental' : 'support-extended';
     const perfClass = m.inferencePerf === '优' ? 'perf-supported' : 'perf-experimental';
     const hasDoc = m.docUrl && m.docUrl.length > 0;
     const sourceClass = m.source === 'vLLM Omni' ? 'source-omni' : m.source === 'SGLang Ascend' ? 'source-sglang' : m.source === 'GitCode AI' ? 'source-gitcode' : 'source-ascend';
-    const sourceLabel = m.source === 'vLLM Omni' ? 'Omni' : m.source === 'SGLang Ascend' ? 'SGLang' : m.source === 'GitCode AI' ? 'GitCode' : 'Ascend';
-    // 部署硬件：从模型数据中提取部署硬件信息
-    // 优先使用 minHardware（来自支持矩阵或部署页面解析），否则显示 NA
-    const deployHw = (hasDoc && m.minHardware) ? m.minHardware : 'NA';
-    // 变体徽标：主卡片 + 各变体文档链接数量
-    const variantBadge = (m._variantCount > 1)
-      ? `<span class="variant-badge" title="${m._variants.map(v => v.displayName || v.name).join('、')}">${m._variantCount} 个部署文档</span>`
-      : '';
+    const sourceLabel = m.source === 'vLLM Omni' ? 'Omni' : m.source === 'SGLang Ascend' ? 'SGLang' : m.source === 'GitCode AI' ? 'GitCode' : m.source === 'Ascend Model Ecosystem' ? 'Ecosystem' : 'Ascend';
+    const { label: docLabel, linkText: docLinkText, isDeployDoc } = docLabelAndLink(m);
+    // 部署硬件：仅当标记为部署文档且有硬件信息时展示
+    const deployHw = (isDeployDoc && m.minHardware) ? m.minHardware : 'NA';
 
     return `
       <div class="model-card" onclick="showModelDetail('${m.id}')">
@@ -204,7 +174,6 @@ function renderModels(data) {
           <span class="meta-tag category">${m.category}</span>
           <span class="meta-tag">${m.architecture}</span>
           <span class="meta-tag ${sourceClass}">${sourceLabel}</span>
-          ${variantBadge}
         </div>
         <dl class="model-card-details">
           <dt>适配状态</dt>
@@ -213,8 +182,8 @@ function renderModels(data) {
           <dd>${m.framework}</dd>
           <dt>部署硬件</dt>
           <dd>${deployHw}</dd>
-          <dt>${hasDoc ? '📄 部署文档' : '备注'}</dt>
-          <dd>${hasDoc ? `<a href="${m.docUrl}" target="_blank" class="doc-link" onclick="event.stopPropagation()">查看部署指南 →</a>` : m.notes}</dd>
+          <dt>${hasDoc ? docLabel : '备注'}</dt>
+          <dd>${hasDoc ? `<a href="${m.docUrl}" target="_blank" class="doc-link" onclick="event.stopPropagation()">${docLinkText}</a>` : m.notes}</dd>
         </dl>
         <div class="tags">
           ${m.tags.map(t => `<span class="tag">${t}</span>`).join('')}
@@ -245,13 +214,51 @@ function developerRank(dev) {
   return DEVELOPER_RANK[dev] || (dev === '社区' ? 5 : 4);
 }
 
-function filterModels() {
-  const search = document.getElementById('searchInput').value.toLowerCase();
+let modelQuerySeq = 0;
+let modelSearchTimer = null;
+
+// 搜索框防抖：停止输入 250ms 后再查询，避免每次按键都请求
+function onModelSearchInput() {
+  clearTimeout(modelSearchTimer);
+  modelSearchTimer = setTimeout(filterModels, 250);
+}
+
+async function filterModels() {
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
   const category = document.getElementById('categoryFilter').value;
   const tag = document.getElementById('tagFilter').value;
   const support = document.getElementById('supportFilter').value;
   const hardware = document.getElementById('hardwareFilter').value;
   const sort = document.getElementById('sortFilter').value;
+
+  // 前端只加载了部分模型（默认前 2000 条），带搜索/筛选条件时改由服务端查询，
+  // 否则像 Qwen3.8 这类排在 2000 条之后的模型会搜不到。
+  const hasQuery = search || category !== 'all' || tag !== 'all' || support !== 'all' || hardware !== 'all';
+  if (hasQuery) {
+    const seq = ++modelQuerySeq;
+    const params = new URLSearchParams({page: '1', page_size: '2000'});
+    if (search) params.set('search', search);
+    if (category !== 'all') params.set('category', category);
+    if (tag !== 'all') params.set('tag', tag);
+    if (support !== 'all') params.set('support', support);
+    if (hardware !== 'all') params.set('hardware', hardware);
+    try {
+      const resp = await fetch('/admin/api/homepage/models?' + params.toString());
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (seq !== modelQuerySeq) return; // 已有更新的查询，丢弃旧结果
+      filteredModels = data.models || [];
+      applySort(sort);
+      currentPage = 1;
+      renderPage();
+      return;
+    } catch (e) {
+      if (seq !== modelQuerySeq) return;
+      // 接口失败时回退到本地过滤
+    }
+  } else {
+    modelQuerySeq++; // 取消进行中的查询结果
+  }
 
   filteredModels = models.filter(m => {
     if (search && !m.name.toLowerCase().includes(search) && !m.developer.toLowerCase().includes(search) && !m.tags.some(t => t.toLowerCase().includes(search))) return false;
@@ -266,7 +273,12 @@ function filterModels() {
     return true;
   });
 
-  // 排序
+  applySort(sort);
+  currentPage = 1;
+  renderPage();
+}
+
+function applySort(sort) {
   if (sort === 'popular') {
     filteredModels.sort((a, b) => {
       const aNum = parseInt(a.developer) || 0;
@@ -287,9 +299,6 @@ function filterModels() {
       return parseInt(a.id) - parseInt(b.id);
     });
   }
-
-  currentPage = 1;
-  renderPage();
 }
 
 function renderPage() {
@@ -367,7 +376,7 @@ function showModelDetail(id) {
                        m.supportLevel === '🔵 实验性' ? 'support-experimental' : 'support-extended';
   const hasDoc = m.docUrl && m.docUrl.length > 0;
 
-  const sourceLabel = m.source === 'vLLM Omni' ? 'vLLM Omni' : m.source === 'SGLang Ascend' ? 'SGLang Ascend' : m.source === 'GitCode AI' ? 'GitCode AI' : 'vLLM Ascend';
+  const sourceLabel = m.source === 'vLLM Omni' ? 'vLLM Omni' : m.source === 'SGLang Ascend' ? 'SGLang Ascend' : m.source === 'GitCode AI' ? 'GitCode AI' : m.source === 'Ascend Model Ecosystem' ? 'Ascend Model Ecosystem' : 'vLLM Ascend';
 
   const sourceColor = m.source === 'vLLM Omni' ? '#7C3AED' : m.source === 'SGLang Ascend' ? '#065F46' : m.source === 'GitCode AI' ? '#92400E' : '#2563EB';
   // 部署硬件：从模型数据中提取部署硬件信息
@@ -375,25 +384,46 @@ function showModelDetail(id) {
   const deployHw = (hasDoc && m.minHardware) ? m.minHardware : 'NA';
 
   // 收集同系列变体的部署文档链接（含当前模型），用于合并展示
+  // 根据 docType 区分：deploy 归入"部署文档"，其他类型归入"相关资料"
   const familyItems = (window._detailModels || models).filter(x => familyKey(x.name) === familyKey(m.name));
-  const docLinks = [];
+  const deployLinks = [];   // docType == 'deploy' 或空（兼容旧数据）
+  const otherLinks = [];    // docType == 'intro' / 'quant'
   familyItems.forEach(x => {
     if (x.docUrl && x.docUrl.length > 0) {
-      // 部署链接名优先用 displayName（变体原始名，如 DeepSeek-OCR2-CNPC），否则用模型名
-      docLinks.push({ name: x.displayName || x.name, url: x.docUrl });
+      const dt = x.docType || '';
+      const entry = { name: x.displayName || x.name, url: x.docUrl, docType: dt };
+      if (dt === 'deploy' || dt === '') {
+        deployLinks.push(entry);
+      } else {
+        otherLinks.push(entry);
+      }
     }
   });
   const hasVariants = familyItems.length > 1;
-  // 部署文档区块：主文档 + 各变体链接列表
-  const docBlock = (docLinks.length > 0) ? `
-    <dt>📄 部署文档${hasVariants ? `（共 ${docLinks.length} 个）` : ''}</dt>
+  // 部署文档区块
+  const docBlock = (deployLinks.length > 0) ? `
+    <dt>📄 部署文档${hasVariants && deployLinks.length > 1 ? `（共 ${deployLinks.length} 个）` : ''}</dt>
     <dd>
       <div style="display:flex;flex-direction:column;gap:8px">
-        ${docLinks.map(d => `
+        ${deployLinks.map(d => `
           <a href="${d.url}" target="_blank" style="color:var(--color-primary);word-break:break-all">${d.name} →</a>
         `).join('')}
       </div>
     </dd>` : '';
+  // 相关资料区块（模型介绍、量化说明等非部署文档）
+  const otherBlock = (otherLinks.length > 0) ? `
+    <dt>📎 相关资料</dt>
+    <dd>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${otherLinks.map(d => {
+          const prefix = d.docType === 'intro' ? '📄 介绍' : d.docType === 'quant' ? '🔢 量化' : '🔗 链接';
+          return `<a href="${d.url}" target="_blank" style="color:var(--color-primary);word-break:break-all">${prefix}: ${d.name} →</a>`;
+        }).join('')}
+      </div>
+    </dd>` : '';
+
+  // 主文档按钮：优先选部署文档中的第一个，否则选相关资料中的第一个
+  const primaryLink = deployLinks.length > 0 ? deployLinks[0] : (otherLinks.length > 0 ? otherLinks[0] : null);
 
   document.getElementById('modalBody').innerHTML = `
     <h2>${m.name} <span class="support-badge ${supportClass}" style="font-size:0.8rem;vertical-align:middle">${m.supportLevel}</span></h2>
@@ -407,11 +437,12 @@ function showModelDetail(id) {
       <dt>CANN版本</dt><dd>${m.cannVersion}</dd>
       <dt>备注</dt><dd>${m.notes}</dd>
       ${docBlock}
+      ${otherBlock}
     </dl>
     <div class="tags" style="margin-top:16px">${m.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-    ${docLinks.length > 0 ? `<div style="margin-top:20px;padding:16px;background:var(--color-primary-light);border-radius:8px">
-      <a href="${docLinks[0].url}" target="_blank" style="color:var(--color-primary);font-weight:600;text-decoration:none;font-size:1rem">
-        📖 查看 ${m.name} 部署指南 →
+    ${primaryLink ? `<div style="margin-top:20px;padding:16px;background:var(--color-primary-light);border-radius:8px">
+      <a href="${primaryLink.url}" target="_blank" style="color:var(--color-primary);font-weight:600;text-decoration:none;font-size:1rem">
+        📖 查看 ${m.name} ${primaryLink.docType === 'deploy' || primaryLink.docType === '' ? '部署指南' : '详细信息'} →
       </a>
     </div>` : ''}
   `;
@@ -437,4 +468,41 @@ document.addEventListener('keydown', function(e) {
     }
   }
 });
+
+// ============ 支持通过 ?model=xxx 直接打开模型详情 ============
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const modelName = (qs.get('model') || '').trim();
+  if (!modelName) return;
+  const section = qs.get('section') || 'browse';
+  if (typeof switchSection === 'function') switchSection(section);
+  const searchInput = document.getElementById('searchInput');
+  if (searchInput) searchInput.value = modelName;
+
+  const norm = s => String(s || '').toLowerCase().replace(/[_\s]+/g, '-').replace(/[^a-z0-9\-.\u4e00-\u9fa5]/g, '');
+  const pick = list => {
+    if (!Array.isArray(list) || !list.length) return null;
+    const target = norm(modelName);
+    if (!target) return list[0];
+    const exact = list.find(m => norm(m.name) === target);
+    if (exact) return exact;
+    const fuzzy = list.filter(m => {
+      const n = norm(m.name);
+      return n && (n.includes(target) || target.includes(n));
+    });
+    fuzzy.sort((a, b) => String(a.name).length - String(b.name).length);
+    return fuzzy[0] || list[0];
+  };
+
+  fetch('/admin/api/homepage/models?page=1&page_size=50&search=' + encodeURIComponent(modelName))
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      const found = pick(data && data.models);
+      if (!found) return;
+      if (!models.some(x => String(x.id) === String(found.id))) models.push(found);
+      showModelDetail(found.id);
+      if (typeof filterModels === 'function') setTimeout(filterModels, 0);
+    })
+    .catch(() => {});
+})();
 

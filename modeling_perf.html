@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>场景化极致性能 · 建模仿真</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    (function () {
+      var theme = 'light';
+      try { theme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('dl-theme') || 'light'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <script src="/js/auth.js"></script>
+  <script>if (window.Auth) { Auth.init(); }</script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; }
+    .mp-wrap { max-width: 1400px; margin: 0 auto; padding: 16px 20px 40px; }
+    .mp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mp-head h2 { margin: 0; font-size: 1.15rem; }
+    .mp-head .sub { color: var(--color-text-secondary); font-size: 12px; margin-left: 8px; font-weight: 400; }
+    .card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--color-card-shadow); }
+    .card-title { font-size: 0.95rem; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    .mode-switch { display: inline-flex; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; }
+    .mode-switch button { border: 0; background: var(--color-bg); color: var(--color-text-secondary); padding: 8px 18px; font-size: 13px; cursor: pointer; }
+    .mode-switch button.active { background: var(--color-primary); color: #fff; font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 14px; }
+    .form-item { display: flex; flex-direction: column; gap: 5px; }
+    .form-item label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+    .form-item input, .form-item select { width: 100%; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); font-size: 13px; outline: none; }
+    .form-item input:focus, .form-item select:focus { border-color: var(--color-primary); }
+    .form-item .hint { font-size: 11px; color: var(--color-text-tertiary); }
+    .hw-dropdown { position: relative; }
+    .hw-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); font-size: 13px; cursor: pointer; text-align: left; }
+    .hw-trigger:hover, .hw-dropdown.open .hw-trigger { border-color: var(--color-primary); }
+    .hw-trigger-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hw-arrow { color: var(--color-text-secondary); font-size: 12px; transition: transform .15s; }
+    .hw-dropdown.open .hw-arrow { transform: rotate(180deg); }
+    .hw-panel { position: absolute; z-index: 30; left: 0; top: calc(100% + 4px); width: min(460px, 90vw); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 8px; }
+    .hw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; max-height: 220px; overflow-y: auto; padding: 2px; }
+    .form-item .hw-list label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text); font-weight: 400; cursor: pointer; padding: 3px 0; }
+    .form-item .hw-list input[type="checkbox"] { width: auto; padding: 0; margin: 0; accent-color: var(--color-primary); }
+    .hw-panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--color-border); margin-top: 6px; padding-top: 6px; }
+    .hw-panel-footer .hint { font-size: 11px; color: var(--color-text-tertiary); }
+    .hw-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+    .hw-tabs button { border: 1px solid var(--color-border); background: var(--color-bg-tertiary); color: var(--color-text); border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .hw-tabs button.active { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary); font-weight: 600; }
+    .hw-compare { margin-bottom: 10px; }
+    .ms-mode-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .ms-mode-badge { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; background: var(--color-bg-tertiary); color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+    .ms-mode-badge.pd_ratio { color: #B45309; border-color: #F59E0B; }
+    [data-theme="dark"] .ms-mode-badge.pd_ratio { color: #FDE68A; border-color: #92400E; }
+    .ms-best-card { border: 1px solid var(--color-border); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: var(--color-bg-secondary); }
+    .ms-best-metrics { display: flex; flex-wrap: wrap; gap: 20px; }
+    .ms-metric { display: flex; flex-direction: column; gap: 3px; }
+    .ms-metric .label { font-size: 11px; color: var(--color-text-secondary); }
+    .ms-metric .value { font-size: 17px; font-weight: 700; color: var(--color-text); }
+    .ms-best-parallel { margin-top: 8px; font-size: 12px; color: var(--color-text-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ms-section-title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; }
+    .ms-table-wrap { max-height: 520px; overflow: auto; }
+    .ms-table-wrap th { position: sticky; top: 0; z-index: 1; }
+    .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn { padding: 9px 18px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--color-primary); color: #fff; }
+    .btn:hover { opacity: .9; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-danger { background: var(--color-error); }
+    .btn-ghost { background: var(--color-bg-tertiary); color: var(--color-text); border: 1px solid var(--color-border); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .status-line { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--color-text-secondary); }
+    .spinner { width: 16px; height: 16px; border: 2px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .msg-error { color: var(--color-error); font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+    .msg-warn { color: #B45309; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-measured { background: #DCFCE7; color: #166534; }
+    .badge-cache { background: #DBEAFE; color: #1E40AF; }
+    .badge-sim { background: #FEF3C7; color: #92400E; }
+    [data-theme="dark"] .badge-measured { background: #14532D; color: #86EFAC; }
+    [data-theme="dark"] .badge-cache { background: #1E3A5F; color: #93C5FD; }
+    [data-theme="dark"] .badge-sim { background: #3A2E12; color: #FDE68A; }
+    .metric-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+    .metric-box { background: var(--color-bg-secondary); border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; }
+    .metric-box .k { font-size: 11px; color: var(--color-text-secondary); }
+    .metric-box .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .metric-box .v small { font-size: 11px; font-weight: 400; color: var(--color-text-secondary); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+    th { background: var(--color-bg-tertiary); color: var(--color-text-secondary); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    tr.selected td { background: var(--color-primary-light); }
+    .ok-tag { color: var(--color-success); font-weight: 600; }
+    .bad-tag { color: var(--color-error); font-weight: 600; }
+    .script-box { background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.55; max-height: 520px; overflow: auto; white-space: pre; }
+    .reco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 10px 0; }
+    .reco-card { border: 1px solid var(--color-border); border-radius: 10px; padding: 12px; background: var(--color-bg-secondary); }
+    .reco-card.active { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-light); }
+    .reco-card h4 { margin: 0 0 6px; font-size: 13px; }
+    .reco-card .line { font-size: 12px; color: var(--color-text-secondary); margin: 3px 0; }
+    .reco-card .line b { color: var(--color-text); }
+    .detail-toggle { font-size: 12px; color: var(--color-primary); cursor: pointer; user-select: none; margin-top: 8px; display: inline-block; }
+    .hidden { display: none !important; }
+    .muted { color: var(--color-text-secondary); font-size: 12px; }
+    .plan-note { font-size: 12px; color: var(--color-text-secondary); margin: 6px 0; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="mp-wrap">
+    <div class="mp-head">
+      <div>
+        <h2>🛠️ 场景化极致性能 <span class="sub">实测优先 · 缓存复用 · msmodeling 仿真寻优 · 自动生成 vLLM 部署脚本</span></h2>
+      </div>
+      <div class="mode-switch">
+        <button id="modeMixed" class="active" onclick="switchMode('PD混部')">PD混部</button>
+        <button id="modeSplit" onclick="switchMode('PD分离')">PD分离</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">① 参数配置</div>
+      <div class="form-grid">
+        <div class="form-item">
+          <label>模型名称 *</label>
+          <input id="fModel" list="fModelList" placeholder="如 Qwen/Qwen3.8-27B" autocomplete="off">
+          <datalist id="fModelList"></datalist>
+          <span class="hint" id="modelHint"></span>
+        </div>
+        <div class="form-item">
+          <label>模型远程来源</label>
+          <select id="fRemoteSource">
+            <option value="modelscope">ModelScope</option>
+            <option value="huggingface">Hugging Face</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>昇腾产品型号 * <span class="hint">可多选</span></label>
+          <div class="hw-dropdown" id="hwDropdown">
+            <button type="button" class="hw-trigger" id="hwTrigger" onclick="toggleHwDropdown(event)">
+              <span class="hw-trigger-text" id="hwTriggerText">请选择昇腾产品型号</span>
+              <span class="hw-arrow">▾</span>
+            </button>
+            <div class="hw-panel hidden" id="hwPanel">
+              <div id="fHardware" class="hw-list"></div>
+              <div class="hw-panel-footer">
+                <span class="hint">勾选多个型号可分别分析对比</span>
+                <button type="button" class="btn btn-sm btn-ghost" onclick="closeHwDropdown()">确定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-item">
+          <label>量化方式 *</label>
+          <select id="fQuantize"></select>
+        </div>
+        <div class="form-item">
+          <label>KV Cache 量化</label>
+          <select id="fQuantizeAttention"></select>
+          <span class="hint">非 DISABLED 时跳过实测/缓存，直接仿真</span>
+        </div>
+        <div class="form-item" id="itemNumDevices">
+          <label>DEVICE数（芯片数）*</label>
+          <input type="number" id="fNumDevices" min="1" step="1" value="8" placeholder="如 1/2/4/8/16">
+        </div>
+        <div class="form-item hidden" id="itemEstCards">
+          <label>预估卡数（选填，留空自动估算）</label>
+          <input type="number" id="fEstCards" min="1" step="1" placeholder="自动按权重显存估算">
+        </div>
+        <div class="form-item hidden" id="itemMaxCards">
+          <label>单实例最大卡数（选填）</label>
+          <input type="number" id="fMaxCards" min="1" step="1" placeholder="不填则搜索至 64 卡">
+        </div>
+        <div class="form-item">
+          <label>输入序列长度（K）*</label>
+          <input type="number" id="fInputK" min="0.5" step="0.5" value="4">
+          <span class="hint">1K = 1000 tokens</span>
+        </div>
+        <div class="form-item">
+          <label>输出序列长度（K）*</label>
+          <input type="number" id="fOutputK" min="0.5" step="0.5" value="2">
+        </div>
+        <div class="form-item">
+          <label>优化目标 *</label>
+          <select id="fPriority">
+            <option value="高吞吐">高吞吐</option>
+            <option value="低时延">低时延</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>TTFT 约束（ms）<span class="hint" id="ttftHint"></span></label>
+          <input type="number" id="fTtft" min="0" step="1" placeholder="选填，如 5000">
+        </div>
+        <div class="form-item">
+          <label>TPOT 约束（ms）<span class="hint" id="tpotHint"></span></label>
+          <input type="number" id="fTpot" min="0" step="0.1" placeholder="选填，如 80">
+        </div>
+        <div class="form-item">
+          <label>Prefix Cache 命中率</label>
+          <select id="fPrefix">
+            <option value="0">关闭 (0)</option>
+            <option value="0.5">0.5</option>
+            <option value="0.9">0.9</option>
+            <option value="0.99">0.99</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>vLLM 版本</label>
+          <select id="fVllmVer">
+            <option value="0.23.0">0.23.0</option>
+            <option value="0.30.0">0.30.0</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="btnAnalyze" onclick="startAnalysis()">🚀 开始分析</button>
+        <button class="btn btn-danger hidden" id="btnStop" onclick="stopAnalysis()">⏹ 停止分析</button>
+        <div class="status-line" id="statusLine"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <div class="card-title">② 方案选择 <span id="sourceBadge"></span></div>
+      <div id="hwCompare" class="hw-compare"></div>
+      <div id="hwTabs" class="hw-tabs hidden"></div>
+      <div id="resultMsg"></div>
+      <div id="resultBody"></div>
+    </div>
+
+    <div class="card hidden" id="scriptCard">
+      <div class="card-title">③ 部署脚本</div>
+      <div class="form-actions" style="margin-top:0">
+        <button class="btn" id="btnGenScript" onclick="generateScript()">⚙️ 用大模型生成部署脚本</button>
+        <button class="btn btn-ghost btn-sm hidden" id="btnCopyScript" onclick="copyScript()">📋 复制脚本</button>
+        <button class="btn btn-ghost btn-sm hidden" id="btnDownloadScript" onclick="downloadScript()">⬇️ 下载 .sh</button>
+        <div class="status-line" id="scriptStatus"></div>
+      </div>
+      <div class="plan-note" id="scriptPlanInfo"></div>
+      <pre class="script-box hidden" id="scriptBox"></pre>
+    </div>
+  </div>
+
+  <script>
+    // 兼容两套入口：/modeling_perf.html（工作台场景化极致性能 Tab）与 /msmodeling/perf（msmodeling 合并路由）
+    var API_BASE = location.pathname.indexOf('/msmodeling/') === 0
+      ? '/msmodeling/api/perf' : '/admin/api/modeling';
+    var OPTIONS = null;
+    var MODE = 'PD混部';
+    var analysisTaskId = null;
+    var scriptTaskId = null;
+    var pollTimer = null;
+    var currentResult = null;
+    var currentUserConfig = null;
+    var selectedPlan = null;
+    var currentScript = '';
+    var currentHwResults = null;
+    var activeHwIndex = 0;
+    var scriptTargetHwIndex = -1;
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function fmt(n, d) {
+      if (n === null || n === undefined || n === '' || isNaN(n)) return '-';
+      return Number(n).toFixed(d == null ? 1 : d);
+    }
+    function normalizeModelKey(s) {
+      return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
+    }
+    function shortModelName(s) {
+      var v = String(s == null ? '' : s).trim();
+      var parts = v.split('/');
+      return parts[parts.length - 1];
+    }
+    function getSelectedHardware() {
+      return Array.prototype.slice.call(
+        document.querySelectorAll('#fHardware input[type="checkbox"]:checked')
+      ).map(function (el) { return el.value; });
+    }
+    function updateHardwareTrigger() {
+      var el = $('hwTriggerText');
+      if (!el) return;
+      var selected = getSelectedHardware();
+      if (!selected.length) {
+        el.textContent = '请选择昇腾产品型号';
+        return;
+      }
+      var names = selected.map(function (id) {
+        var h = (OPTIONS && OPTIONS.hardware || []).find(function (x) { return x.id === id; });
+        return h ? h.name : id;
+      });
+      if (names.length <= 2) {
+        el.textContent = names.join('、');
+      } else {
+        el.textContent = '已选 ' + names.length + ' 项：' + names.slice(0, 2).join('、') + ' 等';
+      }
+      el.title = names.join('、');
+    }
+    function toggleHwDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      var open = $('hwPanel').classList.contains('hidden');
+      $('hwPanel').classList.toggle('hidden', !open);
+      $('hwDropdown').classList.toggle('open', open);
+    }
+    function closeHwDropdown() {
+      $('hwPanel').classList.add('hidden');
+      $('hwDropdown').classList.remove('open');
+    }
+
+    async function loadOptions() {
+      try {
+        var resp = await fetch(API_BASE + '/options');
+        var data = await resp.json();
+        if (!data.success) throw new Error(data.error || '加载失败');
+        OPTIONS = data;
+        var fl = $('fModelList');
+        fl.innerHTML = data.models.map(function (m) {
+          var tag = m.measured_count > 0 ? ('实测 ' + m.measured_count + ' 条') : (m.in_sim_registry ? '仅仿真' : '');
+          return '<option value="' + esc(m.name) + '" label="' + esc(m.name + (tag ? '（' + tag + '）' : '')) + '"></option>';
+        }).join('');
+        if (!$('fModel').value && data.models.length) {
+          $('fModel').value = data.models[0].name;
+        }
+        var fh = $('fHardware');
+        fh.innerHTML = data.hardware.map(function (h) {
+          var checked = h.id === 'ATLAS_800_A2_280T_64G' ? ' checked' : '';
+          return '<label title="' + esc(h.id) + '"><input type="checkbox" value="' + esc(h.id) + '"' + checked +
+            '><span>' + esc(h.name) + '</span></label>';
+        }).join('');
+        if (!fh.querySelector('input:checked') && fh.querySelector('input')) {
+          fh.querySelector('input').checked = true;
+        }
+        fh.onchange = updateHardwareTrigger;
+        updateHardwareTrigger();
+        var fq = $('fQuantize');
+        fq.innerHTML = data.quantize.map(function (q) {
+          return '<option value="' + esc(q.value) + '">' + esc(q.label) + '</option>';
+        }).join('');
+        $('fQuantize').value = 'W8A8_DYNAMIC';
+        var fqa = $('fQuantizeAttention');
+        if (fqa && data.quantize_attention) {
+          fqa.innerHTML = data.quantize_attention.map(function (q) {
+            return '<option value="' + esc(q.value) + '">' + esc(q.label) + '</option>';
+          }).join('');
+          fqa.value = 'DISABLED';
+        }
+        $('fVllmVer').innerHTML = data.vllm_versions.map(function (v) {
+          return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+        }).join('');
+        updateModelHint();
+      } catch (e) {
+        showStatus('error', '加载选项失败: ' + e.message);
+      }
+    }
+
+    function updateModelHint() {
+      var name = $('fModel').value;
+      if (!name || !String(name).trim()) {
+        $('modelHint').textContent = '可输入 HuggingFace 模型 ID（组织/模型）或本地路径';
+        return;
+      }
+      var key = normalizeModelKey(name);
+      var shortKey = normalizeModelKey(shortModelName(name));
+      var m = (OPTIONS && OPTIONS.models || []).find(function (x) {
+        return normalizeModelKey(x.name) === key
+          || normalizeModelKey(x.hf_id) === key
+          || normalizeModelKey(x.name) === shortKey
+          || normalizeModelKey(x.hf_id) === shortKey;
+      });
+      if (m) {
+        $('modelHint').textContent = (m.in_sim_registry ? '可仿真；' : '未收录仿真，仅可命中实测/缓存；')
+          + (m.measured_count ? '实测 ' + m.measured_count + ' 条' : '无实测');
+      } else {
+        $('modelHint').textContent = '可提交 msmodeling 仿真尝试；实测/缓存按模型名忽略大小写与空格匹配';
+      }
+    }
+
+    function switchMode(mode) {
+      MODE = mode;
+      $('modeMixed').classList.toggle('active', mode === 'PD混部');
+      $('modeSplit').classList.toggle('active', mode === 'PD分离');
+      $('itemNumDevices').classList.toggle('hidden', mode === 'PD分离');
+      $('itemEstCards').classList.toggle('hidden', mode !== 'PD分离');
+      $('itemMaxCards').classList.toggle('hidden', mode !== 'PD分离');
+      $('ttftHint').textContent = mode === 'PD分离' ? '（默认 5000）' : '';
+      $('tpotHint').textContent = mode === 'PD分离' ? '（默认 80）' : '';
+      if (mode === 'PD分离') {
+        if (!$('fTtft').value) $('fTtft').value = '5000';
+        if (!$('fTpot').value) $('fTpot').value = '80';
+      }
+    }
+
+    function showStatus(kind, msg) {
+      var el = $('statusLine');
+      if (kind === 'running') {
+        el.innerHTML = '<span class="spinner"></span><span>' + esc(msg || '处理中…') + '</span>';
+      } else if (kind === 'error') {
+        el.innerHTML = '<span class="msg-error">' + esc(msg) + '</span>';
+      } else if (kind === 'success') {
+        el.innerHTML = '<span style="color:var(--color-success);font-weight:600">' + esc(msg || '完成') + '</span>';
+      } else {
+        el.textContent = msg || '';
+      }
+    }
+
+    function buildAnalysisParams() {
+      var pdMode = MODE;
+      var inputLen = Math.round(parseFloat($('fInputK').value || 0) * 1000);
+      var outputLen = Math.round(parseFloat($('fOutputK').value || 0) * 1000);
+      var params = {
+        pdMode: pdMode,
+        model: String($('fModel').value || '').trim(),
+        remote_source: $('fRemoteSource').value,
+        hardware: getSelectedHardware(),
+        quantize: $('fQuantize').value,
+        quantize_attention_action: $('fQuantizeAttention') ? $('fQuantizeAttention').value : 'DISABLED',
+        inputLen: inputLen,
+        outputLen: outputLen,
+        priority: $('fPriority').value,
+        prefixCache: $('fPrefix').value,
+        vllmVersion: $('fVllmVer').value,
+        dp: '1'
+      };
+      if (pdMode === 'PD分离') {
+        params.ttft_limit = parseFloat($('fTtft').value || 5000);
+        params.tpot_limit = parseFloat($('fTpot').value || 80);
+        var est = $('fEstCards').value;
+        if (est) params.estimated_cards = parseInt(est, 10);
+        var maxc = $('fMaxCards').value;
+        if (maxc) params.max_cards_per_instance = parseInt(maxc, 10);
+      } else {
+        params.numDevices = parseInt($('fNumDevices').value || 0, 10);
+        var ttft = parseFloat($('fTtft').value || 0);
+        var tpot = parseFloat($('fTpot').value || 0);
+        if (ttft > 0) params.ttft = ttft;
+        if (tpot > 0) params.tpot = tpot;
+      }
+      return params;
+    }
+
+    async function startAnalysis() {
+      var params = buildAnalysisParams();
+      if (!params.model || !params.hardware.length) { showStatus('error', '请填写模型名称并至少选择一个硬件'); return; }
+      if (MODE === 'PD混部' && (!params.numDevices || params.numDevices < 1)) { showStatus('error', '请填写 DEVICE 数'); return; }
+      if (!params.inputLen || !params.outputLen) { showStatus('error', '请填写输入/输出序列长度'); return; }
+
+      resetResult();
+      $('btnAnalyze').disabled = true;
+      $('btnStop').classList.remove('hidden');
+      showStatus('running', '提交分析任务…');
+      try {
+        var resp = await fetch(API_BASE + '/analyze', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params)
+        });
+        var data = await resp.json();
+        if (!data.success) throw new Error(data.error || '提交失败');
+        analysisTaskId = data.task_id;
+        pollAnalysis();
+      } catch (e) {
+        analysisTaskId = null;
+        $('btnAnalyze').disabled = false;
+        $('btnStop').classList.add('hidden');
+        showStatus('error', e.message);
+      }
+    }
+
+    function pollAnalysis() {
+      if (!analysisTaskId) return;
+      fetch(API_BASE + '/task/' + encodeURIComponent(analysisTaskId))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.success) throw new Error(data.error || '查询任务失败');
+          if (data.status === 'queued' || data.status === 'running') {
+            showStatus('running', (data.message || '处理中…') + ' · 已耗时 ' + fmt(data.elapsed, 1) + 's');
+            pollTimer = setTimeout(pollAnalysis, 1500);
+          } else if (data.status === 'success') {
+            analysisTaskId = null;
+            $('btnAnalyze').disabled = false;
+            $('btnStop').classList.add('hidden');
+            var res = data.result || {};
+            var doneMsg = '分析完成（耗时 ' + fmt(data.elapsed, 1) + 's）';
+            if (res.multi_hardware && res.items) {
+              doneMsg = '分析完成（共 ' + res.items.length + ' 个产品型号，耗时 ' + fmt(data.elapsed, 1) + 's）';
+            }
+            showStatus('success', doneMsg);
+            handleAnalysisResult(res);
+          } else if (data.status === 'cancelled') {
+            analysisTaskId = null;
+            $('btnAnalyze').disabled = false;
+            $('btnStop').classList.add('hidden');
+            showStatus('error', data.message || '已停止分析');
+          } else {
+            analysisTaskId = null;
+            $('btnAnalyze').disabled = false;
+            $('btnStop').classList.add('hidden');
+            showStatus('error', data.error || data.message || '分析失败');
+          }
+        })
+        .catch(function (e) {
+          showStatus('error', '查询任务失败: ' + e.message);
+          $('btnAnalyze').disabled = false;
+          $('btnStop').classList.add('hidden');
+        });
+    }
+
+    async function stopAnalysis() {
+      if (!analysisTaskId) return;
+      try {
+        await fetch(API_BASE + '/cancel', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task_id: analysisTaskId })
+        });
+        showStatus('running', '正在停止分析…');
+      } catch (e) {
+        showStatus('error', '停止失败: ' + e.message);
+      }
+    }
+
+    function resetResult() {
+      currentResult = null;
+      currentUserConfig = null;
+      selectedPlan = null;
+      currentScript = '';
+      currentHwResults = null;
+      activeHwIndex = 0;
+      scriptTargetHwIndex = -1;
+      $('hwTabs').classList.add('hidden');
+      $('hwTabs').innerHTML = '';
+      $('hwCompare').innerHTML = '';
+      $('resultCard').classList.add('hidden');
+      $('scriptCard').classList.add('hidden');
+      $('resultBody').innerHTML = '';
+      $('resultMsg').innerHTML = '';
+      $('scriptBox').classList.add('hidden');
+      $('scriptStatus').innerHTML = '';
+    }
+
+    function sourceBadgeHtml(source) {
+      if (source === 'measured') return '<span class="badge badge-measured">实测命中</span>';
+      if (source === 'cache') return '<span class="badge badge-cache">缓存命中</span>';
+      if (source === 'simulation') return '<span class="badge badge-sim">仿真计算</span>';
+      return '';
+    }
+
+    function syncActiveHwState() {
+      if (!currentHwResults || !currentHwResults[activeHwIndex]) return;
+      var st = currentHwResults[activeHwIndex];
+      st.result = currentResult;
+      st.userConfig = currentUserConfig || {};
+      st.selectedPlan = selectedPlan;
+      st.script = currentScript || '';
+    }
+
+    function renderHardwareTabs() {
+      var el = $('hwTabs');
+      if (!currentHwResults || currentHwResults.length <= 1) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      el.classList.remove('hidden');
+      el.innerHTML = currentHwResults.map(function (st, i) {
+        var failed = !st.result || !st.result.success;
+        return '<button class="' + (i === activeHwIndex ? 'active' : '') + '" onclick="switchHardwareResult(' + i + ')">' +
+          esc(st.name) + (failed ? ' <span class="bad-tag">失败</span>' : '') + '</button>';
+      }).join('');
+    }
+
+    function fmtRate(v) {
+      if (v === null || v === undefined || v === '') return '-';
+      var n = Number(v);
+      if (isNaN(n)) return esc(v);
+      return (n * 100).toFixed(2) + '%';
+    }
+
+    function planKey(p) {
+      if (!p) return '';
+      var cfg = p.config || {};
+      if (cfg.p_cards != null || cfg.d_cards != null) {
+        return 'split:' + [cfg.p_cards, cfg.d_cards, cfg.p_instances || 1, cfg.d_instances || 1].join(':');
+      }
+      return 'mixed:' + [p.throughput, p.ttft, p.tpot, p.tp || 0, p.dp || 0, p.rank || ''].join(':');
+    }
+
+    function renderHardwareCompare() {
+      var el = $('hwCompare');
+      if (!currentHwResults || currentHwResults.length <= 1) {
+        el.innerHTML = '';
+        return;
+      }
+      var hasPd = currentHwResults.some(function (st) {
+        return st.result && st.result.success && st.result.mode === 'pd_ratio';
+      });
+      var html = '<div class="ms-section-title" style="margin-top:0">跨型号对比</div><div class="table-wrap"><table><thead><tr>' +
+        '<th>产品型号</th><th>来源</th>';
+      if (hasPd) {
+        html += '<th>Balanced QPS</th><th>P QPS</th><th>D QPS</th><th>PD Ratio</th><th>TTFT (ms)</th><th>TPOT (ms)</th><th>并行策略</th>';
+      } else {
+        html += '<th>输出吞吐 (token/s)</th><th>单卡输出吞吐</th><th>输入吞吐 (token/s)</th><th>TTFT (ms)</th><th>TPOT (ms)</th><th>QPS</th><th>并行策略</th>';
+      }
+      html += '<th></th></tr></thead><tbody>';
+      currentHwResults.forEach(function (st, i) {
+        var res = st.result || {};
+        if (!res.success) {
+          html += '<tr><td>' + esc(st.name) + '</td><td colspan="' + (hasPd ? 9 : 9) + '"><span class="bad-tag">分析失败</span></td><td><button class="btn btn-sm" onclick="switchHardwareResult(' + i + ')">查看</button></td></tr>';
+          return;
+        }
+        var bc = res.best_config || {};
+        var src = res.source === 'measured' ? '实测命中' : (res.source === 'cache' ? '缓存命中' : '仿真计算');
+        html += '<tr class="' + (i === activeHwIndex ? 'selected' : '') + '"><td>' + esc(st.name) + '</td><td>' + esc(src) + '</td>';
+        if (hasPd) {
+          html += '<td>' + fmt(bc.balanced_qps, 2) + '</td><td>' + fmt(bc.p_qps, 2) + '</td><td>' + fmt(bc.d_qps, 2) + '</td>' +
+            '<td>' + fmt(bc.pd_ratio, 2) + '</td><td>' + fmt(bc.ttft_ms, 2) + '</td><td>' + fmt(bc.tpot_ms, 2) + '</td>' +
+            '<td>P: ' + esc(bc.parallel_p || '-') + ' | D: ' + esc(bc.parallel_d || '-') + '</td>';
+        } else {
+          html += '<td>' + fmt(bc.throughput_token_s, 2) + '</td><td>' + fmt(bc.per_card_output_throughput_token_s, 2) + '</td>' +
+            '<td>' + fmt(bc.input_throughput_token_s, 2) + '</td><td>' + fmt(bc.ttft_ms, 2) + '</td><td>' + fmt(bc.tpot_ms, 2) + '</td>' +
+            '<td>' + fmt(bc.qps, 2) + '</td><td>' + esc(bc.parallel || '-') + '</td>';
+        }
+        html += '<td><button class="btn btn-sm" onclick="switchHardwareResult(' + i + ')">查看</button></td></tr>';
+      });
+      html += '</tbody></table></div>';
+      el.innerHTML = html;
+    }
+
+    function selectMsRow(idx) {
+      if (!currentResult) return;
+      var rows = currentResult.mode === 'pd_ratio'
+        ? (currentResult.pd_ratio_rows || currentResult.sweep_rows || [])
+        : (currentResult.sweep_rows || []);
+      var row = rows[idx];
+      if (!row) return;
+      selectedPlan = row.scenario_plan || row;
+      if (selectedPlan && selectedPlan.deploy_script) currentScript = selectedPlan.deploy_script;
+      renderMsResult(currentResult);
+    }
+
+    function renderMsResult(result) {
+      var mode = result.mode || 'aggregation';
+      var isPdRatio = mode === 'pd_ratio';
+      var isDisagg = mode === 'disagg_prefill' || mode === 'disagg_decode';
+      var bc = result.best_config || {};
+      var rows = isPdRatio ? (result.pd_ratio_rows || result.sweep_rows || []) : (result.sweep_rows || []);
+      if (!rows.length && bc && Object.keys(bc).length) rows = [bc];
+      var modeLabel = isPdRatio ? 'PD 配比优化' : (isDisagg ? '分离部署' : '聚合');
+      var html = '<div class="ms-mode-header"><span class="ms-mode-badge ' + esc(mode) + '">' + esc(modeLabel) + '</span></div>';
+      if (bc && Object.keys(bc).length) {
+        var metrics = [];
+        if (isPdRatio) {
+          metrics = [
+            ['PD Ratio', fmt(bc.pd_ratio, 2)],
+            ['Balanced QPS', fmt(bc.balanced_qps, 2)],
+            ['P QPS', fmt(bc.p_qps, 2)],
+            ['D QPS', fmt(bc.d_qps, 2)],
+            ['TTFT', fmt(bc.ttft_ms, 2) + ' ms'],
+            ['TPOT', fmt(bc.tpot_ms, 2) + ' ms']
+          ];
+        } else {
+          metrics = [
+            ['输出吞吐', fmt(bc.throughput_token_s, 2) + ' token/s'],
+            ['单卡输出吞吐', fmt(bc.per_card_output_throughput_token_s, 2) + ' token/s·卡'],
+            ['输入吞吐', fmt(bc.input_throughput_token_s, 2) + ' token/s'],
+            ['单卡输入吞吐', fmt(bc.per_card_input_throughput_token_s, 2) + ' token/s·卡'],
+            ['e2e吞吐', fmt(bc.e2e_throughput_token_s, 2) + ' token/s'],
+            ['TTFT', fmt(bc.ttft_ms, 2) + ' ms'],
+            ['TPOT', fmt(bc.tpot_ms, 2) + ' ms'],
+            ['QPS', fmt(bc.qps, 2) + ' req/s']
+          ];
+        }
+        html += '<div class="ms-best-card"><div class="ms-best-metrics">' + metrics.map(function (m) {
+          return '<div class="ms-metric"><span class="label">' + esc(m[0]) + '</span><span class="value">' + esc(m[1]) + '</span></div>';
+        }).join('') + '</div>';
+        var parallel = isPdRatio
+          ? ('P: ' + (bc.parallel_p || '-') + ' | D: ' + (bc.parallel_d || '-'))
+          : (bc.parallel || '-');
+        html += '<div class="ms-best-parallel">并行策略：' + esc(parallel) + '</div>';
+        if (isPdRatio && bc.total_cards != null) {
+          html += '<div class="muted" style="margin-top:4px">默认推荐方案总卡数：' + esc(bc.total_cards) +
+            '（P ' + esc(bc.p_devices_per_instance != null ? bc.p_devices_per_instance : '-') + '卡×' +
+            esc(bc.p_instances || 1) + '实例 + D ' + esc(bc.d_devices_per_instance != null ? bc.d_devices_per_instance : '-') +
+            '卡×' + esc(bc.d_instances || 1) + '实例）</div>';
+        }
+        html += '</div>';
+      }
+      if (result.selected_reason) html += '<div class="plan-note">' + esc(result.selected_reason) + '</div>';
+      if (result.constraint_warning) html += '<div class="msg-warn">' + esc(result.constraint_warning) + '</div>';
+      html += '<div class="ms-section-title">' + (isPdRatio ? 'PD 配比方案（共 ' + rows.length + ' 个）' : '寻优结果明细（Top ' + rows.length + '）') + '</div>';
+      if (isPdRatio) {
+        html += '<div class="table-wrap ms-table-wrap"><table><thead><tr>' +
+          '<th>Top</th><th>模型名称 (ID)</th><th>硬件</th><th>输入长度</th><th>输出长度</th><th>PrefixCache 命中率</th><th>量化精度</th><th>KV Cache 量化</th>' +
+          '<th>PD Ratio</th><th>Balanced QPS</th><th>P QPS</th><th>D QPS</th><th>TTFT (ms)</th><th>TPOT (ms)</th>' +
+          '<th>P Parallel</th><th>D Parallel</th><th>P Devices/Instance</th><th>D Devices/Instance</th><th>P 实例</th><th>D 实例</th><th>总卡数</th>' +
+          '<th>P Batch</th><th>D Batch</th><th>P Concurrency</th><th>D Concurrency</th><th></th></tr></thead><tbody>';
+        rows.forEach(function (r, i) {
+          var plan = r.scenario_plan || {};
+          var isSel = selectedPlan && planKey(selectedPlan) === planKey(plan);
+          html += '<tr class="' + (isSel ? 'selected' : '') + '">' +
+            '<td>' + esc(r.rank) + '</td><td>' + esc(r.model_id || '-') + '</td><td>' + esc(r.device || '-') + '</td>' +
+            '<td>' + esc(r.input_length != null ? r.input_length : '-') + '</td><td>' + esc(r.output_length != null ? r.output_length : '-') + '</td>' +
+            '<td>' + fmtRate(r.prefix_cache_hit_rate) + '</td><td>' + esc(r.quantize_linear_action || '-') + '</td><td>' + esc(r.quantize_attention_action || '-') + '</td>' +
+            '<td>' + fmt(r.pd_ratio, 2) + '</td><td>' + fmt(r.balanced_qps, 2) + '</td><td>' + fmt(r.p_qps, 2) + '</td><td>' + fmt(r.d_qps, 2) + '</td>' +
+            '<td>' + fmt(r.ttft_ms, 2) + '</td><td>' + fmt(r.tpot_ms, 2) + '</td>' +
+            '<td>' + esc(r.parallel_p || '-') + '</td><td>' + esc(r.parallel_d || '-') + '</td>' +
+            '<td>' + esc(r.p_devices_per_instance != null ? r.p_devices_per_instance : '-') + '</td><td>' + esc(r.d_devices_per_instance != null ? r.d_devices_per_instance : '-') + '</td>' +
+            '<td>' + esc(r.p_instances != null ? r.p_instances : 1) + '</td><td>' + esc(r.d_instances != null ? r.d_instances : 1) + '</td><td>' + esc(r.total_cards != null ? r.total_cards : '-') + '</td>' +
+            '<td>' + esc(r.p_batch_size != null ? r.p_batch_size : '-') + '</td><td>' + esc(r.d_batch_size != null ? r.d_batch_size : '-') + '</td>' +
+            '<td>' + esc(r.p_concurrency != null ? r.p_concurrency : '-') + '</td><td>' + esc(r.d_concurrency != null ? r.d_concurrency : '-') + '</td>' +
+            '<td><button class="btn btn-sm" onclick="selectMsRow(' + i + ')">选用</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+      } else {
+        html += '<div class="table-wrap ms-table-wrap"><table><thead><tr>' +
+          '<th>Top</th><th>模型名称 (ID)</th><th>硬件</th><th>输入长度</th><th>输出长度</th><th>PrefixCache 命中率</th><th>量化精度</th><th>KV Cache 量化</th>' +
+          '<th>输出吞吐 (token/s)</th><th>单卡输出吞吐 (token/s/卡)</th><th>输入吞吐 (token/s)</th><th>e2e吞吐 (token/s)</th><th>单卡输入吞吐 (token/s/卡)</th>' +
+          '<th>TTFT (ms)</th><th>TPOT (ms)</th><th>QPS (req/s)</th><th>concurrency</th><th>num_devices</th><th>parallel</th><th>batch_size</th>' +
+          '<th>weight_GB</th><th>kv_cache_GB</th><th>activation_GB</th><th>avail_GB</th><th></th></tr></thead><tbody>';
+        rows.forEach(function (r, i) {
+          var plan = r.scenario_plan || {};
+          var isSel = selectedPlan && planKey(selectedPlan) === planKey(plan);
+          html += '<tr class="' + (isSel ? 'selected' : '') + '">' +
+            '<td>' + esc(r.rank) + '</td><td>' + esc(r.model_id || '-') + '</td><td>' + esc(r.device || '-') + '</td>' +
+            '<td>' + esc(r.input_length != null ? r.input_length : '-') + '</td><td>' + esc(r.output_length != null ? r.output_length : '-') + '</td>' +
+            '<td>' + fmtRate(r.prefix_cache_hit_rate) + '</td><td>' + esc(r.quantize_linear_action || '-') + '</td><td>' + esc(r.quantize_attention_action || '-') + '</td>' +
+            '<td>' + fmt(r.throughput_token_s, 2) + '</td><td>' + fmt(r.per_card_output_throughput_token_s, 2) + '</td>' +
+            '<td>' + fmt(r.input_throughput_token_s, 2) + '</td><td>' + fmt(r.e2e_throughput_token_s, 2) + '</td>' +
+            '<td>' + fmt(r.per_card_input_throughput_token_s, 2) + '</td><td>' + fmt(r.ttft_ms, 2) + '</td><td>' + fmt(r.tpot_ms, 2) + '</td>' +
+            '<td>' + fmt(r.qps, 2) + '</td><td>' + esc(r.concurrency != null ? r.concurrency : '-') + '</td>' +
+            '<td>' + esc(r.num_devices != null ? r.num_devices : '-') + '</td><td>' + esc(r.parallel || '-') + '</td>' +
+            '<td>' + esc(r.batch_size != null ? r.batch_size : '-') + '</td>' +
+            '<td>' + fmt(r.model_weight_size_gb, 2) + '</td><td>' + fmt(r.kv_cache_size_gb, 2) + '</td>' +
+            '<td>' + fmt(r.model_activation_size_gb, 2) + '</td><td>' + fmt(r.device_memory_available_gb, 2) + '</td>' +
+            '<td><button class="btn btn-sm" onclick="selectMsRow(' + i + ')">选用</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+      if (isPdRatio && result.search_summary) {
+        html += '<span class="detail-toggle" onclick="toggleSearchSummary()">▸ 查看搜索过程明细（P/D 卡数探测结果）</span>' +
+          '<div id="searchSummaryBox" class="hidden" style="margin-top:8px">' + renderSearchSummary(result.search_summary) + '</div>';
+      }
+      $('resultBody').innerHTML = html;
+      if (!selectedPlan && rows.length) {
+        selectedPlan = rows[0].scenario_plan || null;
+        if (selectedPlan && selectedPlan.deploy_script) currentScript = selectedPlan.deploy_script;
+      }
+      if (!currentScript) currentScript = result.deploy_script || '';
+      showScriptCard();
+    }
+
+    function renderActiveHardwareResult() {
+      if (!currentHwResults || !currentHwResults.length) return;
+      var st = currentHwResults[activeHwIndex];
+      renderHardwareTabs();
+      renderHardwareCompare();
+      currentResult = st.result;
+      currentUserConfig = st.userConfig || {};
+      selectedPlan = st.selectedPlan || null;
+      currentScript = st.script || '';
+      $('resultCard').classList.remove('hidden');
+      if (!currentResult || !currentResult.success) {
+        var err = (currentResult && currentResult.error) || '未获取到有效结果';
+        var det = currentResult && currentResult.details ? JSON.stringify(currentResult.details) : '';
+        $('sourceBadge').innerHTML = '';
+        $('resultMsg').innerHTML = '<div class="msg-error">' + esc(err) + (det ? '\n' + esc(det) : '') + '</div>';
+        $('resultBody').innerHTML = '';
+        $('scriptCard').classList.add('hidden');
+        syncActiveHwState();
+        return;
+      }
+      $('sourceBadge').innerHTML = sourceBadgeHtml(currentResult.source);
+      $('resultMsg').innerHTML = '';
+      renderMsResult(currentResult);
+      syncActiveHwState();
+    }
+
+    function switchHardwareResult(idx) {
+      if (!currentHwResults || !currentHwResults[idx]) return;
+      syncActiveHwState();
+      activeHwIndex = idx;
+      renderActiveHardwareResult();
+    }
+
+    function handleAnalysisResult(result) {
+      if (!result || !result.success) {
+        currentHwResults = null;
+        $('hwTabs').classList.add('hidden');
+        $('hwTabs').innerHTML = '';
+        var err = (result && result.error) || '未获取到有效结果';
+        var det = result && result.details ? JSON.stringify(result.details) : '';
+        $('resultCard').classList.remove('hidden');
+        $('sourceBadge').innerHTML = '';
+        $('resultMsg').innerHTML = '<div class="msg-error">' + esc(err) + (det ? '\n' + esc(det) : '') + '</div>';
+        $('resultBody').innerHTML = '';
+        $('scriptCard').classList.add('hidden');
+        return;
+      }
+      if (result.multi_hardware && result.items && result.items.length) {
+        currentHwResults = result.items.map(function (item) {
+          var res = item.result || { success: false, error: '未获取到有效结果' };
+          return {
+            hardware: item.hardware,
+            name: item.hardware_name || item.hardware,
+            result: res,
+            userConfig: (res && res.user_config) || {},
+            selectedPlan: null,
+            script: (res && res.deploy_script) || ''
+          };
+        });
+        activeHwIndex = 0;
+        renderActiveHardwareResult();
+        return;
+      }
+      currentHwResults = null;
+      activeHwIndex = 0;
+      $('hwTabs').classList.add('hidden');
+      $('hwTabs').innerHTML = '';
+      $('hwCompare').innerHTML = '';
+      currentResult = result;
+      currentUserConfig = result.user_config || {};
+      selectedPlan = null;
+      currentScript = result.deploy_script || '';
+      $('resultCard').classList.remove('hidden');
+      $('sourceBadge').innerHTML = sourceBadgeHtml(result.source);
+      $('resultMsg').innerHTML = '';
+      renderMsResult(result);
+    }
+
+    function metricBox(label, value, unit) {
+      return '<div class="metric-box"><div class="k">' + esc(label) + '</div><div class="v">' + esc(value) +
+        (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div></div>';
+    }
+
+    function renderMixedResult(result) {
+      var best = result.best || {};
+      var html = '';
+      html += '<div class="plan-note">' + esc(result.selected_reason || '') + '</div>';
+      if (result.constraint_warning) html += '<div class="msg-warn">' + esc(result.constraint_warning) + '</div>';
+      html += '<div class="metric-row">' +
+        metricBox('输出吞吐', fmt(best.throughput, 1), 'tok/s') +
+        metricBox('TTFT', fmt(best.ttft, 1), 'ms') +
+        metricBox('TPOT', fmt(best.tpot, 1), 'ms') +
+        metricBox('并发', fmt(best.concurrency, 0), '') +
+        metricBox('并行策略', 'TP' + (best.tp || 1) + ' / DP' + (best.dp || 1) + (best.ep ? ' / EP' + best.ep : ''), '') +
+        metricBox('Batch', fmt(best.batch_size, 0), '') +
+        '</div>';
+      if (result.record_id) html += '<div class="muted">实测记录 #' + esc(result.record_id) + '</div>';
+
+      var cands = result.candidates || [];
+      if (cands.length > 1) {
+        html += '<h4 style="margin:14px 0 8px;font-size:13px">候选方案（共 ' + cands.length + ' 个）</h4>';
+        html += '<div class="table-wrap"><table><thead><tr><th>Rank</th><th>输出吞吐(tok/s)</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>并发</th><th>TP</th><th>DP</th><th>PP</th><th>EP</th><th>MTP</th><th>Batch</th><th></th></tr></thead><tbody>';
+        cands.forEach(function (c, i) {
+          var isSel = selectedPlan && selectedPlan.rank === c.rank && selectedPlan.throughput === c.throughput;
+          html += '<tr class="' + (isSel ? 'selected' : '') + '"><td>' + esc(c.rank) + '</td><td>' + fmt(c.throughput, 1) + '</td><td>' + fmt(c.ttft, 1) + '</td><td>' + fmt(c.tpot, 1) + '</td><td>' + fmt(c.concurrency, 0) + '</td><td>' + esc(c.tp || 1) + '</td><td>' + esc(c.dp || 1) + '</td><td>' + esc(c.pp || 1) + '</td><td>' + esc(c.ep || 0) + '</td><td>' + esc(c.mtp || 0) + '</td><td>' + esc(c.batch_size || 1) + '</td><td><button class="btn btn-sm" onclick="selectMixedPlan(' + i + ')">选用</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+      $('resultBody').innerHTML = html;
+
+      if (!selectedPlan) selectedPlan = best;
+      if (!currentScript) currentScript = result.deploy_script || '';
+      showScriptCard();
+    }
+
+    function selectMixedPlan(idx) {
+      if (!currentResult) return;
+      selectedPlan = (currentResult.candidates || [])[idx];
+      renderMixedResult(currentResult);
+    }
+
+    function renderSplitResult(result) {
+      var html = '';
+      if (result.plans && result.plans.length) {
+        // 实测命中：展示全部卡数方案，默认选中第一个方案
+        if (!selectedPlan) {
+          var p0 = result.plans[0];
+          selectedPlan = {
+            _index: 0,
+            config: { p_cards: p0.p_cards, d_cards: p0.d_cards, p_instances: 1, d_instances: 1 },
+            total_cards: p0.total_cards, throughput: p0.throughput,
+            ttft: p0.ttft, tpot: p0.tpot, deploy_script: p0.deploy_script || ''
+          };
+          if (!currentScript) currentScript = p0.deploy_script || '';
+        }
+        html += '<div class="plan-note">' + esc(result.message || '命中实测 PD 分离方案') + '</div>';
+        html += '<div class="table-wrap"><table><thead><tr><th>P卡数</th><th>D卡数</th><th>总卡数</th><th>输出吞吐(tok/s)</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>并发</th><th>P策略</th><th>D策略</th><th>时延约束</th><th></th></tr></thead><tbody>';
+        result.plans.forEach(function (p, i) {
+          var pStrat = (p.p_tp ? ('TP' + p.p_tp + '/DP' + p.p_dp) : '-');
+          var dStrat = (p.d_tp ? ('TP' + p.d_tp + '/DP' + p.d_dp) : '-');
+          html += '<tr class="' + (selectedPlan && selectedPlan._index === i ? 'selected' : '') + '">' +
+            '<td>' + esc(p.p_cards) + '</td><td>' + esc(p.d_cards) + '</td><td>' + esc(p.total_cards) + '</td>' +
+            '<td>' + fmt(p.throughput, 1) + '</td><td>' + fmt(p.ttft, 1) + '</td><td>' + fmt(p.tpot, 1) + '</td>' +
+            '<td>' + fmt(p.concurrency, 0) + '</td><td>' + esc(pStrat) + '</td><td>' + esc(dStrat) + '</td>' +
+            '<td>' + (p.latency_satisfied ? '<span class="ok-tag">满足</span>' : '<span class="bad-tag">超限</span>') + '</td>' +
+            '<td><button class="btn btn-sm" onclick="selectMeasuredSplitPlan(' + i + ')">选用</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+        $('resultBody').innerHTML = html;
+        showScriptCard();
+        return;
+      }
+
+      // 缓存/仿真结果
+      var perf = result.performance || {};
+      html += '<div class="plan-note">' + esc((result.suggestions || []).join(' ｜ ')) + '</div>';
+      var rec = result.recommended_plans || {};
+      var ce = rec.best_cost_efficiency;
+      var mc = rec.min_cards;
+      html += '<div class="reco-grid">';
+      if (ce) {
+        html += '<div class="reco-card ' + (selectedPlan && selectedPlan.plan_type && selectedPlan.plan_type.indexOf('cost_efficiency') >= 0 ? 'active' : '') + '">' +
+          '<h4>🥇 性价比最优（推荐）</h4>' +
+          '<div class="line">总卡数：<b>' + esc(ce.total_cards) + '</b>（P ' + esc(ce.config.p_cards) + '卡×' + esc(ce.config.p_instances) + '实例 + D ' + esc(ce.config.d_cards) + '卡×' + esc(ce.config.d_instances) + '实例）</div>' +
+          '<div class="line">系统吞吐：<b>' + fmt(ce.throughput, 1) + ' tok/s</b></div>' +
+          '<div class="line">TTFT：<b>' + fmt(ce.ttft, 1) + ' ms</b> ｜ TPOT：<b>' + fmt(ce.tpot, 1) + ' ms</b></div>' +
+          '<div class="line">单卡吞吐：<b>' + fmt(ce.cost_efficiency ? ce.cost_efficiency * 1000 : 0, 1) + ' tok/s·卡</b></div>' +
+          '<button class="btn btn-sm" style="margin-top:8px" onclick="selectSplitCandidateByType(\'best_cost_efficiency\')">选用此方案</button></div>';
+      }
+      if (mc) {
+        html += '<div class="reco-card ' + (selectedPlan && selectedPlan.plan_type && selectedPlan.plan_type.indexOf('min_cards') >= 0 ? 'active' : '') + '">' +
+          '<h4>🟢 最小卡数方案</h4>' +
+          '<div class="line">总卡数：<b>' + esc(mc.total_cards) + '</b>（P ' + esc(mc.config.p_cards) + '卡×' + esc(mc.config.p_instances) + '实例 + D ' + esc(mc.config.d_cards) + '卡×' + esc(mc.config.d_instances) + '实例）</div>' +
+          '<div class="line">系统吞吐：<b>' + fmt(mc.throughput, 1) + ' tok/s</b></div>' +
+          '<div class="line">TTFT：<b>' + fmt(mc.ttft, 1) + ' ms</b> ｜ TPOT：<b>' + fmt(mc.tpot, 1) + ' ms</b></div>' +
+          '<div class="line">' + (mc.constraints_satisfied ? '<span class="ok-tag">满足时延约束</span>' : '<span class="bad-tag">不满足时延约束</span>') + '</div>' +
+          '<button class="btn btn-sm" style="margin-top:8px" onclick="selectSplitCandidateByType(\'min_cards\')">选用此方案</button></div>';
+      }
+      html += '</div>';
+
+      html += '<div class="metric-row">' +
+        metricBox('系统吞吐', fmt(perf.throughput, 1), 'tok/s') +
+        metricBox('TTFT', fmt(perf.ttft, 1), 'ms') +
+        metricBox('TPOT', fmt(perf.tpot, 1), 'ms') +
+        metricBox('系统并发', fmt(perf.system_concurrency, 0), '') +
+        metricBox('单卡吞吐', fmt(perf.throughput_per_card, 1), 'tok/s·卡') +
+        metricBox('PD配比', fmt(perf.pd_ratio, 2), '') +
+        '</div>';
+
+      var cands = result.candidates || [];
+      if (cands.length) {
+        html += '<h4 style="margin:14px 0 8px;font-size:13px">候选方案（共 ' + cands.length + ' 个，Pareto 前沿）</h4>';
+        html += '<div class="table-wrap"><table><thead><tr><th>P配置</th><th>D配置</th><th>总卡数</th><th>系统吞吐(tok/s)</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>PD配比</th><th>瓶颈</th><th>时延约束</th><th></th></tr></thead><tbody>';
+        cands.forEach(function (c, i) {
+          var cfg = c.config || {};
+          var isSel = selectedPlan && selectedPlan.config && selectedPlan.config.p_cards === cfg.p_cards &&
+            selectedPlan.config.p_instances === cfg.p_instances &&
+            selectedPlan.config.d_cards === cfg.d_cards && selectedPlan.config.d_instances === cfg.d_instances;
+          html += '<tr class="' + (isSel ? 'selected' : '') + '">' +
+            '<td>' + esc(cfg.p_cards) + '卡×' + esc(cfg.p_instances) + '实例</td>' +
+            '<td>' + esc(cfg.d_cards) + '卡×' + esc(cfg.d_instances) + '实例</td>' +
+            '<td>' + esc(c.total_cards) + '</td><td>' + fmt(c.throughput, 1) + '</td>' +
+            '<td>' + fmt(c.ttft, 1) + '</td><td>' + fmt(c.tpot, 1) + '</td>' +
+            '<td>' + fmt(c.pd_ratio, 2) + '</td><td>' + esc(c.bottleneck || '-') + '</td>' +
+            '<td>' + (c.constraints_satisfied ? '<span class="ok-tag">满足</span>' : '<span class="bad-tag">超限</span>') + '</td>' +
+            '<td><button class="btn btn-sm" onclick="selectSplitCandidate(' + i + ')">选用</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+
+      if (result.search_summary) {
+        html += '<span class="detail-toggle" onclick="toggleSearchSummary()">▸ 查看搜索过程明细（P/D 卡数探测结果）</span>' +
+          '<div id="searchSummaryBox" class="hidden" style="margin-top:8px">' + renderSearchSummary(result.search_summary) + '</div>';
+      }
+
+      $('resultBody').innerHTML = html;
+
+      if (!selectedPlan && ce) selectedPlan = ce;
+      if (!currentScript) currentScript = result.deploy_script || '';
+      showScriptCard();
+    }
+
+    function renderSearchSummary(ss) {
+      var html = '<div class="muted">预估卡数：' + esc(ss.estimated_cards) + ' ｜ 瓶颈：' + esc(ss.bottleneck) +
+        ' ｜ D/P QPS 比：' + esc(ss.bottleneck_ratio) + '</div>';
+      var pRows = ss.prefill_search_results || [];
+      if (pRows.length) {
+        html += '<h4 style="margin:10px 0 6px;font-size:12px">Prefill 侧探测</h4><div class="table-wrap"><table><thead><tr><th>卡数</th><th>TTFT(ms)</th><th>QPS</th><th>吞吐</th><th>并发</th><th>TP</th><th>DP</th><th>约束</th></tr></thead><tbody>';
+        pRows.forEach(function (r) {
+          html += '<tr><td>' + esc(r.cards) + '</td><td>' + fmt(r.ttft, 1) + '</td><td>' + fmt(r.qps, 2) + '</td><td>' + fmt(r.throughput, 1) + '</td><td>' + esc(r.concurrency) + '</td><td>' + esc(r.tp) + '</td><td>' + esc(r.dp) + '</td><td>' + (r.ttft_satisfied ? '<span class="ok-tag">满足</span>' : '<span class="bad-tag">超限</span>') + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+      var dRows = ss.decode_search_results || [];
+      if (dRows.length) {
+        html += '<h4 style="margin:10px 0 6px;font-size:12px">Decode 侧探测</h4><div class="table-wrap"><table><thead><tr><th>卡数</th><th>TPOT(ms)</th><th>QPS</th><th>吞吐</th><th>并发</th><th>TP</th><th>DP</th><th>MTP</th><th>约束</th></tr></thead><tbody>';
+        dRows.forEach(function (r) {
+          html += '<tr><td>' + esc(r.cards) + '</td><td>' + fmt(r.tpot, 1) + '</td><td>' + fmt(r.qps, 2) + '</td><td>' + fmt(r.throughput, 1) + '</td><td>' + esc(r.concurrency) + '</td><td>' + esc(r.tp) + '</td><td>' + esc(r.dp) + '</td><td>' + esc(r.mtp || 0) + '</td><td>' + (r.tpot_satisfied ? '<span class="ok-tag">满足</span>' : '<span class="bad-tag">超限</span>') + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+      return html;
+    }
+
+    function toggleSearchSummary() {
+      $('searchSummaryBox').classList.toggle('hidden');
+    }
+
+    function selectMeasuredSplitPlan(idx) {
+      if (!currentResult) return;
+      var p = (currentResult.plans || [])[idx];
+      if (!p) return;
+      selectedPlan = {
+        _index: idx,
+        config: { p_cards: p.p_cards, d_cards: p.d_cards, p_instances: 1, d_instances: 1 },
+        total_cards: p.total_cards,
+        throughput: p.throughput,
+        ttft: p.ttft,
+        tpot: p.tpot,
+        deploy_script: p.deploy_script || ''
+      };
+      renderSplitResult(currentResult);
+      currentScript = p.deploy_script || '';
+      showScriptCard();
+    }
+
+    function selectSplitCandidate(idx) {
+      if (!currentResult) return;
+      selectedPlan = (currentResult.candidates || [])[idx];
+      renderSplitResult(currentResult);
+      showScriptCard();
+    }
+
+    function selectSplitCandidateByType(type) {
+      if (!currentResult) return;
+      var rec = currentResult.recommended_plans || {};
+      selectedPlan = rec[type];
+      renderSplitResult(currentResult);
+      showScriptCard();
+    }
+
+    function showScriptCard() {
+      $('scriptCard').classList.remove('hidden');
+      var info = '';
+      if (selectedPlan) {
+        if (currentResult && (currentResult.mode === 'pd_split' || currentResult.mode === 'pd_ratio')) {
+          var cfg = selectedPlan.config || {};
+          info = '已选方案：总卡数 ' + (selectedPlan.total_cards || '-') + '（P ' + (cfg.p_cards || '-') + '卡×' +
+            (cfg.p_instances || '-') + '实例 + D ' + (cfg.d_cards || '-') + '卡×' + (cfg.d_instances || '-') + '实例）' +
+            ' ｜ 吞吐 ' + fmt(selectedPlan.throughput, 1) + ' tok/s';
+        } else {
+          info = '已选方案：吞吐 ' + fmt(selectedPlan.throughput, 1) + ' tok/s ｜ TTFT ' + fmt(selectedPlan.ttft, 1) +
+            ' ms ｜ TPOT ' + fmt(selectedPlan.tpot, 1) + ' ms ｜ TP' + (selectedPlan.tp || 1) + '/DP' + (selectedPlan.dp || 1);
+        }
+      }
+      if (currentHwResults && currentHwResults[activeHwIndex]) {
+        info = '[' + currentHwResults[activeHwIndex].name + '] ' + info;
+      }
+      $('scriptPlanInfo').textContent = info;
+
+      if (currentScript) {
+        $('scriptBox').textContent = currentScript;
+        $('scriptBox').classList.remove('hidden');
+        $('btnCopyScript').classList.remove('hidden');
+        $('btnDownloadScript').classList.remove('hidden');
+        $('btnGenScript').textContent = '🔄 重新生成部署脚本';
+      } else {
+        $('scriptBox').classList.add('hidden');
+        $('btnCopyScript').classList.add('hidden');
+        $('btnDownloadScript').classList.add('hidden');
+        $('btnGenScript').textContent = '⚙️ 用大模型生成部署脚本';
+      }
+      syncActiveHwState();
+    }
+
+    async function generateScript() {
+      if (!currentResult || !currentUserConfig) { return; }
+      if (!selectedPlan) { showScriptStatus('error', '请先在方案列表中选择一个方案'); return; }
+      scriptTargetHwIndex = currentHwResults ? activeHwIndex : -1;
+      $('btnGenScript').disabled = true;
+      showScriptStatus('running', '提交脚本生成任务…');
+      try {
+        var resp = await fetch(API_BASE + '/generate-script', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_config: currentUserConfig,
+            analysis_result: currentResult,
+            selected_plan: selectedPlan
+          })
+        });
+        var data = await resp.json();
+        if (!data.success) throw new Error(data.error || '提交失败');
+        scriptTaskId = data.task_id;
+        pollScript();
+      } catch (e) {
+        $('btnGenScript').disabled = false;
+        showScriptStatus('error', e.message);
+      }
+    }
+
+    function showScriptStatus(kind, msg) {
+      var el = $('scriptStatus');
+      if (kind === 'running') el.innerHTML = '<span class="spinner"></span><span>' + esc(msg) + '</span>';
+      else if (kind === 'error') el.innerHTML = '<span class="msg-error">' + esc(msg) + '</span>';
+      else el.innerHTML = '<span style="color:var(--color-success);font-weight:600">' + esc(msg || '') + '</span>';
+    }
+
+    function pollScript() {
+      if (!scriptTaskId) return;
+      fetch(API_BASE + '/task/' + encodeURIComponent(scriptTaskId))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.success) throw new Error(data.error || '查询任务失败');
+          if (data.status === 'queued' || data.status === 'running') {
+            showScriptStatus('running', (data.message || '生成中…') + ' · 已耗时 ' + fmt(data.elapsed, 1) + 's');
+            setTimeout(pollScript, 1500);
+          } else if (data.status === 'success') {
+            scriptTaskId = null;
+            $('btnGenScript').disabled = false;
+            var res = data.result || {};
+            if (!res.success) {
+              showScriptStatus('error', res.error || '脚本生成失败');
+              return;
+            }
+            var scriptText = res.deploy_script || '';
+            var targetState = (currentHwResults && scriptTargetHwIndex >= 0)
+              ? currentHwResults[scriptTargetHwIndex] : null;
+            if (targetState) {
+              targetState.script = scriptText;
+              if (scriptTargetHwIndex === activeHwIndex) {
+                currentScript = scriptText;
+                showScriptCard();
+              }
+            } else {
+              currentScript = scriptText;
+              showScriptCard();
+            }
+            showScriptStatus('success', res.cache_saved ? '脚本生成完成（已写回缓存）' : '脚本生成完成（实测方案未写入寻优缓存）');
+          } else {
+            scriptTaskId = null;
+            $('btnGenScript').disabled = false;
+            showScriptStatus('error', data.error || data.message || '脚本生成失败');
+          }
+        })
+        .catch(function (e) {
+          scriptTaskId = null;
+          $('btnGenScript').disabled = false;
+          showScriptStatus('error', '查询任务失败: ' + e.message);
+        });
+    }
+
+    function copyScript() {
+      if (!currentScript) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentScript).then(function () { showScriptStatus('success', '已复制到剪贴板'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = currentScript;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showScriptStatus('success', '已复制到剪贴板');
+      }
+    }
+
+    function downloadScript() {
+      if (!currentScript) return;
+      var blob = new Blob([currentScript], { type: 'text/x-shellscript;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vllm_deploy_' + (currentUserConfig && currentUserConfig.model ? currentUserConfig.model.replace(/[^a-zA-Z0-9._-]/g, '_') : 'script') + '.sh';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+
+    window.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'pae-theme') {
+        document.documentElement.setAttribute('data-theme', ev.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+    $('fModel').addEventListener('input', updateModelHint);
+    $('fModel').addEventListener('change', updateModelHint);
+    document.addEventListener('click', function (ev) {
+      var dd = $('hwDropdown');
+      if (dd && !dd.contains(ev.target)) closeHwDropdown();
+    });
+
+    loadOptions();
+  </script>
+</body>
+</html>

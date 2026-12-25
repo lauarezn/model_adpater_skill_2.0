@@ -54,17 +54,17 @@
 let currentPage = 1;
 let selectedIds = new Set();
 let editingModelId = null;
+let editingModelCategory = 'large';
 let searchTimer = null;
-let filtersInitialized = false;
-let trainCurrentPage = 1;
-let trainSearchTimer = null;
-let editingTrainName = null;
+let ascendAdminCategory = 'large';
+let ascendAdminFilterCat = null;
 
 // ============ 页面初始化 ============
 
 document.addEventListener('DOMContentLoaded', function() {
   refreshStats();
   refreshCrawlerStatus();
+  loadAscendAdminTabs();
   searchModels();
   setInterval(refreshCrawlerStatus, 10000);
 });
@@ -76,24 +76,40 @@ function switchTab(tab) {
   document.querySelectorAll('.sidebar a').forEach(function(a) { a.classList.remove('active'); });
   document.getElementById('section-' + tab).classList.add('active');
   var activeLink = document.querySelector('.sidebar a[onclick*="' + tab + '"]');
-  activeLink.classList.add('active');
+  if (tab === 'models') {
+    activeLink = document.querySelector('.sidebar a[onclick*="openAscendModelManager"]') || activeLink;
+  }
+  if (activeLink) activeLink.classList.add('active');
   // 点击二级菜单时，确保所属目录展开
-  var group = activeLink.closest ? activeLink.closest('.nav-group') : null;
+  var group = activeLink && activeLink.closest ? activeLink.closest('.nav-group') : null;
   if (group) group.classList.remove('collapsed');
   if (tab === 'models') searchModels();
-  if (tab === 'acl-models') searchAclModels();
-  if (tab === 'mindie-models') searchMindieModels();
-  if (tab === 'train-models') searchTrainModels();
-  if (tab === 'crawler') refreshCrawlerStatus();
+  if (tab === 'models-legacy') searchLegacyModels();
+  if (tab === 'crawler') { refreshCrawlerStatus(); loadCrawlerConfig(); }
   if (tab === 'benchmarks') searchBenchmarks();
   if (tab === 'quote-services') loadQuoteServices();
   if (tab === 'quote-sheets') searchQuoteSheets();
   if (tab === 'performance') { perfLoadSources(); perfSearch(); }
   if (tab === 'global-models') searchGlobalModels();
   if (tab === 'model-params') searchModelParams();
+  if (tab === 'ascend-model-params') { searchAscendModelParams(); pollAscendModelParamSync(); }
   if (tab === 'hardware-params') searchHardwareParams();
   if (tab === 'backup') listBackups();
   if (tab === 'sources') loadSourceStats();
+  if (tab === 'users' && window.initUserManagement) window.initUserManagement();
+}
+
+// 昇腾模型适配管理入口：默认打开大模型分类
+function openAscendModelManager() {
+  ascendAdminCategory = 'large';
+  currentPage = 1;
+  selectedIds.clear();
+  ascendAdminFilterCat = null;
+  resetAscendAdminFilters();
+  document.querySelectorAll('#ascendAdminCategoryTabs .aa-admin-tab').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.cat === 'large');
+  });
+  switchTab('models');
 }
 
 // 折叠/展开侧边栏目录
@@ -149,43 +165,174 @@ async function refreshStats() {
   }
 }
 
-// ============ 模型管理 ============
+// ============ 模型管理（与首页「昇腾模型适配清单」同源）============
+
+var ASCEND_ADMIN_API = {
+  large: '/admin/api/ascend-adapter',
+  small: '/admin/api/ascend-adapter/small',
+  official: '/admin/api/ascend-adapter/official'
+};
+var ASCEND_ADMIN_LABEL = { large: '大模型', small: '小模型', official: '官方大模型' };
+var ASCEND_ADMIN_EDIT_FIELDS = {
+  large: ['name','model_name','model_vendor','model_type','model_series','adapter_status','adapter_hardware','adapter_framework','training_or_inference','stars','url','description','tags','last_updated'],
+  small: ['name','model_name','model_vendor','model_type','model_series','adapter_hardware','adapter_framework','training_or_inference','category','sub_type','top_dir','model_dir','readme_path','url','description'],
+  official: ['name','model_name','model_vendor','model_type','model_series','adapter_hardware','adapter_framework','training_or_inference','version','url','description']
+};
+
+function adminAttrArg(s) {
+  return escAttr(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+
+async function loadAscendAdminTabs() {
+  try {
+    var res = await fetch('/admin/api/ascend-adapter/category-info');
+    var info = await res.json();
+    var box = document.getElementById('ascendAdminCategoryTabs');
+    if (!box) return;
+    var cats = [
+      { key: 'large', label: '大模型' },
+      { key: 'small', label: '小模型' },
+      { key: 'official', label: '官方大模型' }
+    ];
+    box.innerHTML = cats.map(function(c) {
+      return '<button type="button" class="aa-admin-tab' + (c.key === ascendAdminCategory ? ' active' : '') + '" data-cat="' + c.key + '" onclick="setAscendAdminCategory(\'' + c.key + '\')">' +
+        c.label + '<span class="count">' + (info[c.key] ? info[c.key].count : 0) + '</span></button>';
+    }).join('');
+  } catch(e) {}
+}
+
+function resetAscendAdminFilters() {
+  var s = document.getElementById('modelSearch');
+  if (s) s.value = '';
+  ['ascendAdminStatusFilter','ascendAdminTypeFilter','ascendAdminVendorFilter','ascendAdminHardwareFilter','ascendAdminFrameworkFilter','ascendAdminTiFilter'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = 'all';
+  });
+}
+
+function setAscendAdminCategory(cat) {
+  if (!ASCEND_ADMIN_API[cat] || cat === ascendAdminCategory) return;
+  ascendAdminCategory = cat;
+  currentPage = 1;
+  selectedIds.clear();
+  ascendAdminFilterCat = null;
+  resetAscendAdminFilters();
+  document.querySelectorAll('#ascendAdminCategoryTabs .aa-admin-tab').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
+  searchModels();
+}
+
+function setAscendAdminSelect(id, options, allLabel) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '<option value="all">' + allLabel + '</option>' + (options || []).map(function(v) {
+    return '<option value="' + escAttr(v) + '">' + escAttr(v || '(空)') + '</option>';
+  }).join('');
+  el.value = 'all';
+}
+
+function ascendAdminSeries(m) {
+  var n = (m.name || '').trim();
+  var mn = (m.model_name || '').trim();
+  if (n && mn && n !== mn) return mn;
+  return (m.model_series || mn || '').trim() || '-';
+}
+
+function ascendAdminDate(s) {
+  if (!s) return '-';
+  try {
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return String(s).substring(0, 10);
+    return d.toISOString().substring(0, 10);
+  } catch (e) {
+    return String(s).substring(0, 10) || '-';
+  }
+}
+
+function renderAscendAdminTableHead(cat) {
+  var head = document.getElementById('modelTableHead');
+  if (!head) return;
+  head.innerHTML = '<tr>' +
+    '<th class="checkbox-col"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>' +
+    '<th>模型名称</th>' +
+    '<th>厂商</th>' +
+    '<th>类型</th>' +
+    '<th>系列</th>' +
+    '<th>适配状态</th>' +
+    '<th>适配硬件</th>' +
+    '<th>框架</th>' +
+    '<th>推理/训练</th>' +
+    (cat === 'large' ? '<th>收藏</th>' : '') +
+    '<th>更新时间</th>' +
+    '<th>链接</th>' +
+    '<th>操作</th>' +
+    '</tr>';
+}
 
 async function searchModels() {
-  var search = document.getElementById('modelSearch').value;
-  var source = document.getElementById('sourceFilter').value;
-  var category = document.getElementById('categoryFilter2').value;
-  try {
-    var res = await fetch('/admin/api/models?search=' + encodeURIComponent(search) + '&source=' + encodeURIComponent(source) + '&category=' + encodeURIComponent(category) + '&page=' + currentPage + '&page_size=50');
-    var data = await res.json();
+  var cat = ascendAdminCategory;
+  var search = document.getElementById('modelSearch').value.trim();
+  var params = new URLSearchParams();
+  params.set('page', String(currentPage));
+  params.set('page_size', '50');
+  if (search) params.set('search', search);
+  var status = document.getElementById('ascendAdminStatusFilter').value;
+  var type = document.getElementById('ascendAdminTypeFilter').value;
+  var vendor = document.getElementById('ascendAdminVendorFilter').value;
+  var hardware = document.getElementById('ascendAdminHardwareFilter').value;
+  var framework = document.getElementById('ascendAdminFrameworkFilter').value;
+  var ti = document.getElementById('ascendAdminTiFilter').value;
+  if (status && status !== 'all') params.set('adapter_status', status);
+  if (type && type !== 'all') params.set('model_type', type);
+  if (vendor && vendor !== 'all') params.set('model_vendor', vendor);
+  if (hardware && hardware !== 'all') params.set('adapter_hardware', hardware);
+  if (framework && framework !== 'all') params.set('adapter_framework', framework);
+  if (ti && ti !== 'all') params.set('training_or_inference', ti);
 
-    // 首次加载时填充筛选器下拉框
-    if (!filtersInitialized && data.sources) {
-      var sf = document.getElementById('sourceFilter');
-      sf.innerHTML = '<option value="">全部来源</option>' + data.sources.map(function(s) {
-        return '<option value="' + s.replace(/"/g, '&quot;') + '">' + s.replace(/"/g, '&quot;') + '</option>';
-      }).join('');
-      var cf = document.getElementById('categoryFilter2');
-      cf.innerHTML = '<option value="">全部分类</option>' + data.categories.map(function(c) {
-        return '<option value="' + c.replace(/"/g, '&quot;') + '">' + c.replace(/"/g, '&quot;') + '</option>';
-      }).join('');
-      filtersInitialized = true;
+  try {
+    var res = await fetch(ASCEND_ADMIN_API[cat] + '?' + params.toString());
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || '加载失败');
+
+    if (ascendAdminFilterCat !== cat) {
+      var f = data.filters || {};
+      setAscendAdminSelect('ascendAdminTypeFilter', f.model_types, '全部类型');
+      setAscendAdminSelect('ascendAdminVendorFilter', f.model_vendors, '全部厂商');
+      setAscendAdminSelect('ascendAdminHardwareFilter', f.adapter_hardware, '全部硬件');
+      setAscendAdminSelect('ascendAdminFrameworkFilter', f.adapter_frameworks, '全部框架');
+      ascendAdminFilterCat = cat;
     }
 
+    renderAscendAdminTableHead(cat);
+
     var html = '';
-    data.models.forEach(function(m) {
-      var statusClass = m.supportLevel === '✅ 已支持' ? 'badge-success' : m.supportLevel === '🔵 实验性' ? 'badge-warning' : 'badge-danger';
+    (data.models || []).forEach(function(m) {
+      var key = m._key || '';
+      var keyAttr = adminAttrArg(key);
+      var name = m.name || m.model_name || '未知';
+      var statusHtml = m.adapter_status
+        ? '<span class="badge ' + (m.adapter_status === '已适配' ? 'badge-success' : 'badge-warning') + '">' + escAttr(m.adapter_status) + '</span>'
+        : '<span style="color:var(--text-secondary)">-</span>';
+      var url = safeUrl(m.readme_url || m.url || '');
+      var urlHtml = url
+        ? '<a href="' + escAttr(url) + '" target="_blank" rel="noopener" style="color:var(--primary);font-size:0.75rem">🔗 查看</a>'
+        : '<span style="color:var(--text-secondary);font-size:0.75rem">-</span>';
       html += '<tr>' +
-        '<td><input type="checkbox" class="model-checkbox" value="' + (m.id || '').replace(/"/g, '&quot;') + '" onchange="updateSelected()"></td>' +
-        '<td><strong>' + (m.name || '').replace(/</g, '&lt;') + '</strong><br><span style="font-size:0.75rem;color:var(--text-secondary)">' + (m.id || '').replace(/</g, '&lt;') + '</span></td>' +
-        '<td>' + (m.docUrl ? '<a href="' + m.docUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none">🔗 文档</a>' : '<span style="color:var(--text-secondary);font-size:0.75rem">-</span>') + '</td>' +
-        '<td>' + (m.developer || '').replace(/</g, '&lt;') + '</td>' +
-        '<td><span class="badge badge-info">' + (m.category || '').replace(/</g, '&lt;') + '</span></td>' +
-        '<td><span class="badge ' + statusClass + '">' + (m.supportLevel || '').replace(/</g, '&lt;') + '</span></td>' +
-        '<td><span class="badge badge-info">' + (m.source || '').replace(/</g, '&lt;') + '</span></td>' +
-        '<td style="font-size:0.75rem">' + (m.minHardware || '').replace(/</g, '&lt;') + '</td>' +
-        '<td><button class="btn btn-primary btn-sm" onclick="editModel(\'' + (m.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">✏️</button> ' +
-        '<button class="btn btn-danger btn-sm" onclick="deleteModel(\'' + (m.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">🗑️</button></td></tr>';
+        '<td><input type="checkbox" class="model-checkbox" value="' + escAttr(key) + '" onchange="updateSelected()"></td>' +
+        '<td><strong>' + escAttr(name) + '</strong><br><span style="font-size:0.75rem;color:var(--text-secondary)">' + escAttr(m.model_name || '') + '</span></td>' +
+        '<td>' + escAttr(m.model_vendor || '-') + '</td>' +
+        '<td><span class="badge badge-info">' + escAttr(m.model_type || '-') + '</span></td>' +
+        '<td>' + escAttr(ascendAdminSeries(m)) + '</td>' +
+        '<td>' + statusHtml + '</td>' +
+        '<td style="font-size:0.75rem">' + escAttr(m.adapter_hardware || '-') + '</td>' +
+        '<td style="font-size:0.75rem">' + escAttr(m.adapter_framework || '-') + '</td>' +
+        '<td>' + escAttr(m.training_or_inference || '-') + '</td>' +
+        (cat === 'large' ? '<td>' + (m.stars > 0 ? '⭐ ' + escAttr(m.stars) : '-') + '</td>' : '') +
+        '<td style="font-size:0.75rem">' + escAttr(ascendAdminDate(m.last_updated)) + '</td>' +
+        '<td>' + urlHtml + '</td>' +
+        '<td><button class="btn btn-primary btn-sm" onclick="editModel(\'' + keyAttr + '\')">✏️</button> ' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteModel(\'' + keyAttr + '\')">🗑️</button></td></tr>';
     });
     document.getElementById('modelTableBody').innerHTML = html;
 
@@ -223,48 +370,66 @@ async function batchDelete() {
   if (selectedIds.size === 0) { showToast('请先选择要删除的模型', 'error'); return; }
   if (!confirm('确定删除选中的 ' + selectedIds.size + ' 个模型？')) return;
   try {
-    var res = await fetch('/admin/api/models/batch', {
+    var res = await fetch('/admin/api/ascend-adapter/' + ascendAdminCategory + '/batch', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({action: 'delete', ids: Array.from(selectedIds)})
+      body: JSON.stringify({action: 'delete', keys: Array.from(selectedIds)})
     });
     var data = await res.json();
-    showToast('已删除 ' + data.deleted + ' 个模型，剩余 ' + data.remaining + ' 个', 'success');
-    searchModels(); refreshStats();
+    if (res.ok) {
+      showToast('已删除 ' + data.deleted + ' 个模型，剩余 ' + data.remaining + ' 个', 'success');
+      selectedIds.clear();
+      searchModels(); loadAscendAdminTabs(); refreshStats();
+    }
   } catch(e) { showToast('批量删除失败', 'error'); }
 }
 
 async function exportSelected() {
   if (selectedIds.size === 0) { showToast('请先选择要导出的模型', 'error'); return; }
   try {
-    var res = await fetch('/admin/api/models/batch', {
+    var res = await fetch('/admin/api/ascend-adapter/' + ascendAdminCategory + '/batch', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({action: 'export', ids: Array.from(selectedIds)})
+      body: JSON.stringify({action: 'export', keys: Array.from(selectedIds)})
     });
     var data = await res.json();
+    if (!res.ok) return;
     var blob = new Blob([JSON.stringify(data.models, null, 2)], {type: 'application/json'});
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'exported_models_' + Date.now() + '.json';
+    a.href = url; a.download = 'exported_' + ascendAdminCategory + '_models_' + Date.now() + '.json';
     a.click(); URL.revokeObjectURL(url);
     showToast('已导出 ' + data.count + ' 个模型', 'success');
   } catch(e) { showToast('导出失败', 'error'); }
 }
 
-async function editModel(id) {
+async function editModel(key) {
+  var cat = ascendAdminCategory;
   try {
-    var res = await fetch('/admin/api/models/' + encodeURIComponent(id));
+    var res = await fetch('/admin/api/ascend-adapter/' + cat + '/item?key=' + encodeURIComponent(key));
     var data = await res.json();
+    if (!res.ok) throw new Error(data.error || '加载失败');
     var m = data.model;
-    editingModelId = id;
-    var fields = ['name','developer','category','supportLevel','framework','minHardware','recommendedHardware','architecture','parameters','inferencePerf','trainingPerf','mindsporeSupport','cannVersion','docUrl','notes'];
+    editingModelId = key;
+    editingModelCategory = cat;
+    document.getElementById('editModalTitle').textContent = '✏️ 编辑' + ASCEND_ADMIN_LABEL[cat] + '模型';
+    document.getElementById('editModalSaveBtn').textContent = '💾 保存';
+    var fields = ASCEND_ADMIN_EDIT_FIELDS[cat] || [];
     var formHtml = '';
     fields.forEach(function(f) {
-      var val = (m[f] || '');
-      // 安全转义
-      val = val.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      formHtml += '<div class="form-group"><label>' + f + '</label><input type="text" id="edit_' + f + '" value="' + val + '"></div>';
+      var val = m[f];
+      if (Array.isArray(val)) val = val.join(', ');
+      if (val === null || val === undefined) val = '';
+      val = String(val);
+      if (f === 'description') {
+        formHtml += '<div class="form-group"><label>' + f + '</label><textarea id="edit_' + f + '" rows="3" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text);font-size:0.9rem">' + escAttr(val) + '</textarea></div>';
+      } else if (f === 'adapter_status') {
+        formHtml += '<div class="form-group"><label>' + f + '</label><select id="edit_' + f + '" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text);font-size:0.9rem">' +
+          '<option value="已适配"' + (val === '已适配' ? ' selected' : '') + '>已适配</option>' +
+          '<option value="待验证"' + (val === '待验证' ? ' selected' : '') + '>待验证</option></select></div>';
+      } else {
+        formHtml += '<div class="form-group"><label>' + f + '</label><input type="text" id="edit_' + f + '" value="' + escAttr(val) + '"></div>';
+      }
     });
     document.getElementById('editForm').innerHTML = formHtml;
     document.getElementById('editModal').classList.add('active');
@@ -277,29 +442,313 @@ async function saveModel() {
   if (editingGlobalModelId) { saveGlobalModel(); return; }
   if (editingHardwareParamId) { saveHardwareParam(); return; }
   if (editingModelParamId) { saveModelParam(); return; }
+  if (editingAscendModelParamId) { saveAscendModelParam(); return; }
+  if (editingLegacyModelId) { saveLegacyModel(); return; }
   if (!editingModelId) return;
-  var data = {};
-  document.querySelectorAll('#editForm input').forEach(function(input) {
+  var data = {_key: editingModelId};
+  document.querySelectorAll('#editForm input, #editForm select, #editForm textarea').forEach(function(input) {
     data[input.id.replace('edit_', '')] = input.value;
   });
   try {
-    var res = await fetch('/admin/api/models/' + encodeURIComponent(editingModelId), {
+    var res = await fetch('/admin/api/ascend-adapter/' + editingModelCategory + '/item', {
       method: 'PUT',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(data)
     });
-    if (res.ok) { showToast('模型已更新', 'success'); closeEditModal(); searchModels(); }
+    if (res.ok) { showToast('模型已更新', 'success'); closeEditModal(); searchModels(); loadAscendAdminTabs(); refreshStats(); }
     else { showToast('更新失败', 'error'); }
   } catch(e) { showToast('更新失败', 'error'); }
 }
 
-function closeEditModal() { document.getElementById('editModal').classList.remove('active'); editingModelId = null; editingBenchmarkId = null; editingQuoteServiceCode = null; editingGlobalModelId = null; editingHardwareParamId = null; editingHardwareParamSource = null; editingModelParamId = null; }
+function closeEditModal() { document.getElementById('editModal').classList.remove('active'); editingModelId = null; editingModelCategory = 'large'; editingLegacyModelId = null; editingBenchmarkId = null; editingQuoteServiceCode = null; editingGlobalModelId = null; editingHardwareParamId = null; editingHardwareParamSource = null; editingModelParamId = null; editingAscendModelParamId = null; }
 
-async function deleteModel(id) {
+async function deleteModel(key) {
+  if (!confirm('确定删除模型 ' + key + '？')) return;
+  try {
+    var res = await fetch('/admin/api/ascend-adapter/' + ascendAdminCategory + '/item', {
+      method: 'DELETE',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({_key: key})
+    });
+    if (res.ok) { showToast('模型已删除', 'success'); searchModels(); loadAscendAdminTabs(); refreshStats(); }
+  } catch(e) { showToast('删除失败', 'error'); }
+}
+
+// ============ 昇腾适配清单【测试中】管理（与首页同源同筛选/排序）============
+
+var LEGACY_DEVELOPER_RANK = {
+  '阿里云': 1, '深度求索': 1, '智谱AI': 1,
+  '百度': 2, '腾讯': 2, '字节跳动': 2, '月之暗面': 2, 'MiniMax': 2,
+  '阶跃星辰': 2, '百川智能': 2, '零一万物': 2, '商汤': 2, '小米': 2, '面壁智能': 2,
+  'Meta': 3, 'Google': 3, 'Microsoft': 3, 'NVIDIA': 3, 'Mistral AI': 3,
+  'Stability AI': 3, 'Black Forest Labs': 3, 'Wan AI': 3, 'OpenMOSS': 3,
+  'OpenBMB': 3, '上海AI实验室': 3, 'FunAudioLLM': 3, 'Allen AI': 3, 'Lightricks': 3,
+  '华为': 4
+};
+var LEGACY_PAGE_SIZE = 50;
+var legacyModels = [];
+var legacyFilteredModels = [];
+var legacyCurrentPage = 1;
+var legacySelectedIds = new Set();
+var legacySearchTimer = null;
+var editingLegacyModelId = null;
+
+function legacyDeveloperRank(dev) {
+  return LEGACY_DEVELOPER_RANK[dev] || (dev === '社区' ? 5 : 4);
+}
+
+function legacySourceLabel(m) {
+  var src = m.source || '';
+  if (src === 'vLLM Omni') return 'Omni';
+  if (src === 'SGLang Ascend') return 'SGLang';
+  if (src === 'GitCode AI') return 'GitCode';
+  if (src === 'Ascend Model Ecosystem') return 'Ecosystem';
+  return 'Ascend';
+}
+
+function legacyDocInfo(m) {
+  var docType = m.docType || '';
+  if (docType === 'deploy') return { label: '📄 部署文档', linkText: '查看部署指南 →', isDeployDoc: true };
+  if (docType === 'intro') return { label: '📄 模型介绍', linkText: '查看模型介绍 →', isDeployDoc: false };
+  if (docType === 'quant') return { label: '📄 量化说明', linkText: '查看量化说明 →', isDeployDoc: false };
+  return { label: '📄 部署文档', linkText: '查看部署指南 →', isDeployDoc: true };
+}
+
+function legacySetSelectOptions(id, options, allLabel) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var current = el.value;
+  el.innerHTML = '<option value="all">' + allLabel + '</option>' + (options || []).map(function(v) {
+    return '<option value="' + escAttr(v) + '">' + escAttr(v) + '</option>';
+  }).join('');
+  el.value = (options || []).indexOf(current) >= 0 ? current : 'all';
+}
+
+function legacyApplySort() {
+  var sortEl = document.getElementById('legacySortFilter');
+  var sort = sortEl ? sortEl.value : 'default';
+  if (sort === 'popular') {
+    legacyFilteredModels.sort(function(a, b) {
+      var aNum = parseInt(a.developer) || 0;
+      var bNum = parseInt(b.developer) || 0;
+      if (bNum !== aNum) return bNum - aNum;
+      return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
+    });
+  } else if (sort === 'newest' || sort === 'updated') {
+    legacyFilteredModels.sort(function(a, b) {
+      return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
+    });
+  } else {
+    legacyFilteredModels.sort(function(a, b) {
+      var ar = legacyDeveloperRank(a.developer);
+      var br = legacyDeveloperRank(b.developer);
+      if (ar !== br) return ar - br;
+      return (parseInt(a.id) || 0) - (parseInt(b.id) || 0);
+    });
+  }
+}
+
+async function searchLegacyModels() {
+  var search = document.getElementById('legacyModelSearch').value.trim().toLowerCase();
+  var category = document.getElementById('legacyCategoryFilter').value;
+  var support = document.getElementById('legacySupportFilter').value;
+  var hardware = document.getElementById('legacyHardwareFilter').value;
+  var tag = document.getElementById('legacyTagFilter').value;
+  var params = new URLSearchParams({ page: '1', page_size: '2000' });
+  if (search) params.set('search', search);
+  if (category && category !== 'all') params.set('category', category);
+  if (support && support !== 'all') params.set('support', support);
+  if (hardware && hardware !== 'all') params.set('hardware', hardware);
+  if (tag && tag !== 'all') params.set('tag', tag);
+  try {
+    var res = await fetch('/admin/api/homepage/models?' + params.toString());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var data = await res.json();
+    legacySetSelectOptions('legacyCategoryFilter', data.categories, '全部分类');
+    legacySetSelectOptions('legacyHardwareFilter', data.hardwareOptions, '推荐硬件');
+    legacySetSelectOptions('legacyTagFilter', data.tags, '全部标签');
+    legacyModels = data.models || [];
+    legacyFilteredModels = legacyModels.slice();
+    legacyApplySort();
+    legacyCurrentPage = 1;
+    renderLegacyModels();
+  } catch(e) {
+    showToast('加载昇腾适配清单【测试中】数据失败', 'error');
+  }
+}
+
+function legacyApplySortAndRender() {
+  legacyApplySort();
+  legacyCurrentPage = 1;
+  renderLegacyModels();
+}
+
+function renderLegacyModels() {
+  var total = legacyFilteredModels.length;
+  var totalPages = Math.ceil(total / LEGACY_PAGE_SIZE) || 1;
+  if (legacyCurrentPage > totalPages) legacyCurrentPage = totalPages;
+  var start = (legacyCurrentPage - 1) * LEGACY_PAGE_SIZE;
+  var pageData = legacyFilteredModels.slice(start, start + LEGACY_PAGE_SIZE);
+
+  var countEl = document.getElementById('legacyModelCount');
+  if (countEl) countEl.textContent = total;
+
+  var html = '';
+  pageData.forEach(function(m) {
+    var id = m.id == null ? '' : String(m.id);
+    var idAttr = adminAttrArg(id);
+    var supportClass = m.supportLevel === '✅ 已支持' ? 'badge-success' :
+                       m.supportLevel === '🔵 实验性' ? 'badge-warning' : 'badge-info';
+    var docInfo = legacyDocInfo(m);
+    var hasDoc = m.docUrl && m.docUrl.length > 0;
+    var docUrl = safeUrl(m.docUrl || '');
+    var deployHw = (docInfo.isDeployDoc && m.minHardware) ? m.minHardware : 'NA';
+    var docHtml = hasDoc
+      ? '<a href="' + escAttr(docUrl) + '" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none">' + escAttr(docInfo.label + ' ' + docInfo.linkText) + '</a>'
+      : escAttr(m.notes || '-');
+    var tagsHtml = (m.tags || []).map(function(t) {
+      return '<span class="badge badge-info" style="margin-right:3px">' + escAttr(t) + '</span>';
+    }).join('') || '-';
+    html += '<tr>' +
+      '<td><input type="checkbox" class="legacy-model-checkbox" value="' + escAttr(id) + '" onchange="updateLegacySelected()"></td>' +
+      '<td><strong>' + escAttr(m.name || '') + '</strong><br><span style="font-size:0.75rem;color:var(--text-secondary)">' + escAttr(id) + '</span></td>' +
+      '<td>' + escAttr(m.developer || '') + '</td>' +
+      '<td><span class="badge badge-info">' + escAttr(m.category || '') + '</span></td>' +
+      '<td><span class="badge ' + supportClass + '">' + escAttr(m.supportLevel || '') + '</span></td>' +
+      '<td>' + escAttr(m.architecture || '') + '</td>' +
+      '<td><span class="badge badge-info">' + escAttr(legacySourceLabel(m)) + '</span></td>' +
+      '<td>' + escAttr(m.framework || '') + '</td>' +
+      '<td style="font-size:0.75rem">' + escAttr(deployHw) + '</td>' +
+      '<td style="font-size:0.75rem">' + docHtml + '</td>' +
+      '<td style="font-size:0.75rem">' + tagsHtml + '</td>' +
+      '<td><button class="btn btn-primary btn-sm" onclick="editLegacyModel(\'' + idAttr + '\')">✏️</button> ' +
+      '<button class="btn btn-danger btn-sm" onclick="deleteLegacyModel(\'' + idAttr + '\')">🗑️</button></td></tr>';
+  });
+  document.getElementById('legacyModelTableBody').innerHTML = html;
+
+  var pagHtml = '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="legacyChangePage(' + (legacyCurrentPage - 1) + ')" ' + (legacyCurrentPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
+    '<span>共 ' + total + ' 条，第 ' + legacyCurrentPage + '/' + totalPages + ' 页</span>' +
+    '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="legacyChangePage(' + (legacyCurrentPage + 1) + ')" ' + (legacyCurrentPage >= totalPages ? 'disabled' : '') + '>下一页</button>';
+  document.getElementById('legacyModelPagination').innerHTML = pagHtml;
+}
+
+function debouncedLegacyModelSearch() {
+  clearTimeout(legacySearchTimer);
+  legacySearchTimer = setTimeout(function() {
+    legacyCurrentPage = 1;
+    searchLegacyModels();
+  }, 300);
+}
+
+function legacyChangePage(page) {
+  var totalPages = Math.ceil(legacyFilteredModels.length / LEGACY_PAGE_SIZE) || 1;
+  if (page < 1 || page > totalPages) return;
+  legacyCurrentPage = page;
+  renderLegacyModels();
+}
+
+function toggleSelectAllLegacy() {
+  var checked = document.getElementById('legacySelectAll').checked;
+  document.querySelectorAll('.legacy-model-checkbox').forEach(function(cb) { cb.checked = checked; });
+  updateLegacySelected();
+}
+
+function updateLegacySelected() {
+  legacySelectedIds = new Set();
+  document.querySelectorAll('.legacy-model-checkbox:checked').forEach(function(cb) { legacySelectedIds.add(cb.value); });
+}
+
+async function legacyBatchDelete() {
+  if (legacySelectedIds.size === 0) { showToast('请先选择要删除的模型', 'error'); return; }
+  if (!confirm('确定删除选中的 ' + legacySelectedIds.size + ' 个模型？')) return;
+  try {
+    var res = await fetch('/admin/api/models/batch', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'delete', ids: Array.from(legacySelectedIds)})
+    });
+    var data = await res.json();
+    if (res.ok) {
+      showToast('已删除 ' + data.deleted + ' 个模型，剩余 ' + data.remaining + ' 个', 'success');
+      legacySelectedIds.clear();
+      searchLegacyModels(); refreshStats();
+    }
+  } catch(e) { showToast('批量删除失败', 'error'); }
+}
+
+async function legacyExportSelected() {
+  if (legacySelectedIds.size === 0) { showToast('请先选择要导出的模型', 'error'); return; }
+  try {
+    var res = await fetch('/admin/api/models/batch', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'export', ids: Array.from(legacySelectedIds)})
+    });
+    var data = await res.json();
+    if (!res.ok) return;
+    var blob = new Blob([JSON.stringify(data.models, null, 2)], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'exported_legacy_models_' + Date.now() + '.json';
+    a.click(); URL.revokeObjectURL(url);
+    showToast('已导出 ' + data.count + ' 个模型', 'success');
+  } catch(e) { showToast('导出失败', 'error'); }
+}
+
+async function editLegacyModel(id) {
+  try {
+    var res = await fetch('/admin/api/models/' + encodeURIComponent(id));
+    var data = await res.json();
+    if (!res.ok || !data.model) throw new Error(data.error || '加载失败');
+    var m = data.model;
+    editingLegacyModelId = id;
+    document.getElementById('editModalTitle').textContent = '✏️ 编辑昇腾适配清单【测试中】模型';
+    document.getElementById('editModalSaveBtn').textContent = '💾 保存';
+    var fields = ['name','developer','category','supportLevel','framework','minHardware','recommendedHardware','architecture','parameters','inferencePerf','trainingPerf','mindsporeSupport','cannVersion','docUrl','notes'];
+    var formHtml = '';
+    fields.forEach(function(f) {
+      var val = m[f] == null ? '' : String(m[f]);
+      formHtml += '<div class="form-group"><label>' + f + '</label><input type="text" id="edit_' + f + '" value="' + escAttr(val) + '"></div>';
+    });
+    var docType = m.docType || '';
+    var docTypeOptions = [
+      { value: '', label: '（自动识别）' },
+      { value: 'deploy', label: '部署文档' },
+      { value: 'intro', label: '模型介绍' },
+      { value: 'quant', label: '量化说明' }
+    ];
+    formHtml += '<div class="form-group"><label>docType（文档类型）</label><select id="edit_docType" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text);font-size:0.9rem">';
+    docTypeOptions.forEach(function(opt) {
+      formHtml += '<option value="' + opt.value + '"' + (docType === opt.value ? ' selected' : '') + '>' + opt.label + '</option>';
+    });
+    formHtml += '</select></div>';
+    document.getElementById('editForm').innerHTML = formHtml;
+    document.getElementById('editModal').classList.add('active');
+  } catch(e) { showToast('加载模型详情失败', 'error'); }
+}
+
+async function saveLegacyModel() {
+  if (!editingLegacyModelId) return;
+  var data = {};
+  document.querySelectorAll('#editForm input, #editForm select, #editForm textarea').forEach(function(input) {
+    data[input.id.replace('edit_', '')] = input.value;
+  });
+  try {
+    var res = await fetch('/admin/api/models/' + encodeURIComponent(editingLegacyModelId), {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    if (res.ok) { showToast('模型已更新', 'success'); closeEditModal(); searchLegacyModels(); refreshStats(); }
+    else { showToast('更新失败', 'error'); }
+  } catch(e) { showToast('更新失败', 'error'); }
+}
+
+async function deleteLegacyModel(id) {
   if (!confirm('确定删除模型 ' + id + '？')) return;
   try {
     var res = await fetch('/admin/api/models/' + encodeURIComponent(id), {method: 'DELETE'});
-    if (res.ok) { showToast('模型已删除', 'success'); searchModels(); refreshStats(); }
+    if (res.ok) { showToast('模型已删除', 'success'); searchLegacyModels(); refreshStats(); }
   } catch(e) { showToast('删除失败', 'error'); }
 }
 
@@ -319,12 +768,16 @@ async function refreshCrawlerStatus() {
       textEl.textContent = '爬虫运行中...';
       var btn = document.getElementById('runCrawlerBtn');
       if (btn) btn.disabled = true;
+      var fullBtn = document.getElementById('runCrawlerFullBtn');
+      if (fullBtn) fullBtn.disabled = true;
     } else {
       el.className = 'crawler-status idle';
       if (dot) dot.className = 'status-dot idle';
       textEl.textContent = status.last_status === 'failed' ? '上次运行失败' : (status.last_run ? '上次运行: ' + status.last_run + ' · 状态: ' + status.last_status : '就绪');
       var btn = document.getElementById('runCrawlerBtn');
       if (btn) btn.disabled = false;
+      var fullBtn = document.getElementById('runCrawlerFullBtn');
+      if (fullBtn) fullBtn.disabled = false;
     }
     // 实时过程日志：逐行渲染 status.log，滚动到底部
     var progressEl = document.getElementById('crawlerProgress');
@@ -352,12 +805,17 @@ async function refreshCrawlerStatus() {
   } catch(e) { showToast('获取爬虫状态失败', 'error'); }
 }
 
-async function runCrawler() {
+async function runCrawler(full) {
+  if (full && !confirm('完整抓取会按标签分区补抓 GitCode AI，请求量大且耗时明显更长（约 2 万条）。确定开始？')) return;
   try {
-    var res = await fetch('/admin/api/crawler/run', {method: 'POST'});
+    var res = await fetch('/admin/api/crawler/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({full: !!full})
+    });
     var data = await res.json();
     if (data.success) {
-      showToast('爬虫已启动', 'success');
+      showToast(full ? '完整抓取已启动' : '爬虫已启动', 'success');
       refreshCrawlerStatus();
       var interval = setInterval(async function() {
         await refreshCrawlerStatus();
@@ -367,6 +825,157 @@ async function runCrawler() {
       }, 3000);
     } else { showToast(data.error, 'error'); }
   } catch(e) { showToast('启动爬虫失败', 'error'); }
+}
+
+async function runCrawlerWithSources() {
+  var sel = document.getElementById('crawlerSourceSelect');
+  var key = sel ? sel.value : '';
+  if (!key) { showToast('请先选择一个数据源', 'error'); return; }
+  try {
+    var res = await fetch('/admin/api/crawler/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sources: [key]})
+    });
+    var data = await res.json();
+    if (data.success) {
+      showToast(data.message || '爬取已启动', 'success');
+      refreshCrawlerStatus();
+      var interval = setInterval(async function() {
+        await refreshCrawlerStatus();
+        var sr = await fetch('/admin/api/crawler/status');
+        var s = await sr.json();
+        if (!s.running) { clearInterval(interval); showToast('爬虫执行完成', 'success'); refreshStats(); }
+      }, 3000);
+    } else { showToast(data.error, 'error'); }
+  } catch(e) { showToast('启动爬取失败', 'error'); }
+}
+
+// ============ 爬虫配置（数据源 / URL 增删改）============
+
+async function loadCrawlerConfig() {
+  try {
+    var res = await fetch('/admin/api/crawler/config');
+    var data = await res.json();
+    var body = document.getElementById('crawlerConfigBody');
+    if (!body) return;
+
+    var sources = data.sources || [];
+    var parsers = data.parsers || [];
+
+    // 填充"指定数据源爬取"下拉框
+    var runSel = document.getElementById('crawlerSourceSelect');
+    if (runSel) {
+      var enabledSources = sources.filter(function(s) { return s.enabled !== false; });
+      runSel.innerHTML = '<option value="">全部数据源</option>' +
+        enabledSources.map(function(s) {
+          return '<option value="' + escAttr(s.key) + '">' + escAttr(s.name || s.key) + '</option>';
+        }).join('');
+      runSel.value = '';
+      var btn = document.getElementById('crawlerSourceBtn');
+      if (btn) btn.disabled = true;
+    }
+
+    // 新增数据源只能选择尚未使用的解析器
+    var used = {};
+    sources.forEach(function(s) { used[s.key] = true; });
+    var available = parsers.filter(function(p) { return !used[p.key]; });
+    var sel = document.getElementById('crawlerNewKey');
+    if (sel) {
+      sel.innerHTML = available.length
+        ? available.map(function(p) { return '<option value="' + escAttr(p.key) + '">' + escAttr(p.label) + '</option>'; }).join('')
+        : '<option value="">（全部已添加）</option>';
+      sel.disabled = available.length === 0;
+    }
+
+    if (!sources.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty-state">暂无数据源</td></tr>';
+      return;
+    }
+
+    var inputStyle = 'width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;';
+    body.innerHTML = sources.map(function(s) {
+      var key = escAttr(s.key);
+      return '<tr>' +
+        '<td><input type="text" id="cfg-name-' + key + '" value="' + escAttr(s.name || '') + '" style="' + inputStyle + '">' +
+        '<div style="font-size:0.7rem;color:var(--text-secondary);margin-top:4px">解析器: ' + key + '</div></td>' +
+        '<td><input type="text" id="cfg-url-' + key + '" value="' + escAttr(s.url || '') + '" style="' + inputStyle + '"></td>' +
+        '<td style="text-align:center"><input type="checkbox" id="cfg-enabled-' + key + '"' + (s.enabled !== false ? ' checked' : '') + '></td>' +
+        '<td><button class="btn btn-primary btn-sm" onclick="saveCrawlerConfig(\'' + key + '\')">保存</button> ' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteCrawlerConfig(\'' + key + '\')">删除</button></td>' +
+        '</tr>';
+    }).join('');
+  } catch(e) {
+    showToast('加载爬虫配置失败', 'error');
+  }
+}
+
+async function saveCrawlerConfig(key) {
+  var nameEl = document.getElementById('cfg-name-' + key);
+  var urlEl = document.getElementById('cfg-url-' + key);
+  var enabledEl = document.getElementById('cfg-enabled-' + key);
+  try {
+    var res = await fetch('/admin/api/crawler/config/' + encodeURIComponent(key), {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name: nameEl ? nameEl.value : '',
+        url: urlEl ? urlEl.value : '',
+        enabled: enabledEl ? enabledEl.checked : true
+      })
+    });
+    var data = await res.json();
+    if (res.ok) {
+      showToast('配置已保存', 'success');
+      loadCrawlerConfig();
+      loadSourceStats();
+    } else {
+      showToast(data.error || '保存失败', 'error');
+    }
+  } catch(e) { showToast('保存失败', 'error'); }
+}
+
+async function addCrawlerConfig() {
+  var keyEl = document.getElementById('crawlerNewKey');
+  var nameEl = document.getElementById('crawlerNewName');
+  var urlEl = document.getElementById('crawlerNewUrl');
+  var key = keyEl ? keyEl.value : '';
+  var name = nameEl ? nameEl.value.trim() : '';
+  var url = urlEl ? urlEl.value.trim() : '';
+  if (!key) { showToast('没有可添加的解析器类型', 'error'); return; }
+  if (!name || !url) { showToast('请填写数据源名称和 URL', 'error'); return; }
+  try {
+    var res = await fetch('/admin/api/crawler/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({key: key, name: name, url: url, enabled: true})
+    });
+    var data = await res.json();
+    if (res.ok) {
+      showToast('数据源已添加', 'success');
+      if (nameEl) nameEl.value = '';
+      if (urlEl) urlEl.value = '';
+      loadCrawlerConfig();
+      loadSourceStats();
+    } else {
+      showToast(data.error || '添加失败', 'error');
+    }
+  } catch(e) { showToast('添加失败', 'error'); }
+}
+
+async function deleteCrawlerConfig(key) {
+  if (!confirm('确定删除数据源 ' + key + '？删除后该数据源将不再被爬取。')) return;
+  try {
+    var res = await fetch('/admin/api/crawler/config/' + encodeURIComponent(key), {method: 'DELETE'});
+    var data = await res.json();
+    if (res.ok) {
+      showToast('数据源已删除', 'success');
+      loadCrawlerConfig();
+      loadSourceStats();
+    } else {
+      showToast(data.error || '删除失败', 'error');
+    }
+  } catch(e) { showToast('删除失败', 'error'); }
 }
 
 // ============ 数据备份 ============
@@ -403,315 +1012,6 @@ async function restoreBackup(filename) {
     var data = await res.json();
     if (data.success) { showToast('已恢复: ' + data.restored, 'success'); refreshStats(); }
   } catch(e) { showToast('恢复失败', 'error'); }
-}
-
-// ============ 小模型管理 ============
-
-let aclCurrentPage = 1;
-let aclSearchTimer = null;
-
-async function searchAclModels() {
-  var search = document.getElementById('aclSearch').value;
-  var source = document.getElementById('aclSourceFilter').value;
-  var category = document.getElementById('aclCategoryFilter').value;
-  var dataDir = document.getElementById('aclDataDirFilter').value;
-  try {
-    var params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (source) params.set('source', source);
-    if (category) params.set('category', category);
-    if (dataDir) params.set('data_dir', dataDir);
-    params.set('page', aclCurrentPage);
-    params.set('page_size', '50');
-
-    var res = await fetch('/admin/api/acl-models?' + params.toString());
-    var data = await res.json();
-
-    // 首次加载时填充分类筛选器
-    var cf = document.getElementById('aclCategoryFilter');
-    if (cf && cf.options.length <= 1 && data.categories) {
-      cf.innerHTML = '<option value="">全部分类</option>' + data.categories.map(function(c) {
-        return '<option value="' + c.replace(/"/g, '"') + '">' + c.replace(/"/g, '"') + '</option>';
-      }).join('');
-    }
-
-    var html = '';
-    data.models.forEach(function(m) {
-      var modelUrl = safeUrl(m.model_url || '');
-      var urlHtml = modelUrl ? '<a href="' + escAttr(modelUrl) + '" target="_blank" style="color:var(--primary);font-size:0.75rem" title="' + escAttr(modelUrl) + '">🔗 查看</a>' : '<span style="color:var(--text-secondary);font-size:0.75rem">无</span>';
-      html += '<tr>' +
-        '<td><strong>' + escAttr(m.name) + '</strong></td>' +
-        '<td style="font-size:0.8rem">' + escAttr(m.folder) + '</td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.category) + '</span></td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.source) + '</span></td>' +
-        '<td><span class="badge badge-success">' + escAttr(m.data_dir) + '</span></td>' +
-        '<td>' + urlHtml + '</td></tr>';
-    });
-    document.getElementById('aclTableBody').innerHTML = html;
-
-    var pagHtml = '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="aclChangePage(' + (aclCurrentPage - 1) + ')" ' + (aclCurrentPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
-      '<span>第 ' + data.page + '/' + data.total_pages + ' 页 · 共 ' + data.total + ' 条</span>' +
-      '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="aclChangePage(' + (aclCurrentPage + 1) + ')" ' + (aclCurrentPage >= data.total_pages ? 'disabled' : '') + '>下一页</button>';
-    document.getElementById('aclPagination').innerHTML = pagHtml;
-  } catch(e) {
-    showToast('加载小模型列表失败', 'error');
-  }
-}
-
-function debouncedAclSearch() {
-  clearTimeout(aclSearchTimer);
-  aclSearchTimer = setTimeout(function() {
-    aclCurrentPage = 1;
-    searchAclModels();
-  }, 300);
-}
-
-function aclChangePage(page) { aclCurrentPage = page; searchAclModels(); }
-
-// ============ MindIE 模型管理 ============
-
-let mindieCurrentPage = 1;
-let mindieSearchTimer = null;
-
-async function searchMindieModels() {
-  var search = document.getElementById('mindieSearch').value;
-  var category = document.getElementById('mindieCategoryFilter').value;
-  var dataDir = document.getElementById('mindieDataDirFilter').value;
-  try {
-    var params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (category) params.set('category', category);
-    if (dataDir) params.set('data_dir', dataDir);
-    params.set('page', mindieCurrentPage);
-    params.set('page_size', '50');
-
-    var res = await fetch('/admin/api/mindie-models?' + params.toString());
-    var data = await res.json();
-
-    // 首次加载时填充筛选器
-    var cf = document.getElementById('mindieCategoryFilter');
-    if (cf && cf.options.length <= 1 && data.categories) {
-      cf.innerHTML = '<option value="">全部分类</option>' + data.categories.map(function(c) {
-        return '<option value="' + c.replace(/"/g, '"') + '">' + c.replace(/"/g, '"') + '</option>';
-      }).join('');
-    }
-    var df = document.getElementById('mindieDataDirFilter');
-    if (df && df.options.length <= 1 && data.data_dirs) {
-      df.innerHTML = '<option value="">全部目录</option>' + data.data_dirs.map(function(d) {
-        return '<option value="' + d.replace(/"/g, '"') + '">' + d.replace(/"/g, '"') + '</option>';
-      }).join('');
-    }
-
-    var html = '';
-    data.models.forEach(function(m) {
-      var modelUrl = safeUrl(m.model_url || '');
-      var urlHtml = modelUrl ? '<a href="' + escAttr(modelUrl) + '" target="_blank" style="color:var(--primary);font-size:0.75rem" title="' + escAttr(modelUrl) + '">🔗 查看</a>' : '<span style="color:var(--text-secondary);font-size:0.75rem">无</span>';
-      html += '<tr>' +
-        '<td><strong>' + escAttr(m.name) + '</strong></td>' +
-        '<td style="font-size:0.8rem">' + escAttr(m.folder) + '</td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.category) + '</span></td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.source) + '</span></td>' +
-        '<td><span class="badge badge-success">' + escAttr(m.data_dir) + '</span></td>' +
-        '<td>' + urlHtml + '</td></tr>';
-    });
-    document.getElementById('mindieTableBody').innerHTML = html;
-
-    var pagHtml = '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="mindieChangePage(' + (mindieCurrentPage - 1) + ')" ' + (mindieCurrentPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
-      '<span>第 ' + data.page + '/' + data.total_pages + ' 页 · 共 ' + data.total + ' 条</span>' +
-      '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="mindieChangePage(' + (mindieCurrentPage + 1) + ')" ' + (mindieCurrentPage >= data.total_pages ? 'disabled' : '') + '>下一页</button>';
-    document.getElementById('mindiePagination').innerHTML = pagHtml;
-  } catch(e) {
-    showToast('加载 MindIE 模型列表失败', 'error');
-  }
-}
-
-function debouncedMindieSearch() {
-  clearTimeout(mindieSearchTimer);
-  mindieSearchTimer = setTimeout(function() {
-    mindieCurrentPage = 1;
-    searchMindieModels();
-  }, 300);
-}
-
-function mindieChangePage(page) { mindieCurrentPage = page; searchMindieModels(); }
-
-// ============ 训练模型管理 ============
-async function searchTrainModels() {
-  var search = document.getElementById('trainSearch').value;
-  var framework = document.getElementById('trainFrameworkFilter').value;
-  var category = document.getElementById('trainCategoryFilter').value;
-  var status = document.getElementById('trainStatusFilter').value;
-  try {
-    var params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (framework) params.set('framework', framework);
-    if (category) params.set('category', category);
-    if (status) params.set('status', status);
-    params.set('page', trainCurrentPage);
-    params.set('page_size', '50');
-
-    var res = await fetch('/admin/api/train-models?' + params.toString());
-    var data = await res.json();
-
-    var ff = document.getElementById('trainFrameworkFilter');
-    if (ff && ff.options.length <= 1 && data.frameworks) {
-      ff.innerHTML = '<option value="">全部框架</option>' + data.frameworks.map(function(c) {
-        return '<option value="' + escAttr(c) + '">' + escAttr(c) + '</option>';
-      }).join('');
-    }
-    var cf = document.getElementById('trainCategoryFilter');
-    if (cf && cf.options.length <= 1 && data.categories) {
-      cf.innerHTML = '<option value="">全部分类</option>' + data.categories.map(function(c) {
-        return '<option value="' + escAttr(c) + '">' + escAttr(c) + '</option>';
-      }).join('');
-    }
-    var sf = document.getElementById('trainStatusFilter');
-    if (sf && sf.options.length <= 1 && data.statuses) {
-      sf.innerHTML = '<option value="">全部状态</option>' + data.statuses.map(function(c) {
-        return '<option value="' + escAttr(c) + '">' + escAttr(c) + '</option>';
-      }).join('');
-    }
-
-    var html = '';
-    data.models.forEach(function(m) {
-      html += '<tr>' +
-        '<td><strong>' + escAttr(m.name) + '</strong></td>' +
-        '<td>' + escAttr(m.params) + '</td>' +
-        '<td>' + escAttr(m.task) + '</td>' +
-        '<td>' + escAttr(m.cluster) + '</td>' +
-        '<td>' + escAttr(m.precision) + '</td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.framework) + '</span></td>' +
-        '<td><span class="badge ' + (m.status === '已支持' ? 'badge-success' : 'badge-warning') + '">' + escAttr(m.status) + '</span></td>' +
-        '<td><span class="badge badge-info">' + escAttr(m.category) + '</span></td>' +
-        '<td>' + escAttr(m.source) + '</td>' +
-        '<td>' +
-          '<button class="btn btn-primary btn-sm" onclick="editTrainModel(\'' + (m.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">✏️</button> ' +
-          '<button class="btn btn-sm" style="background:var(--danger,#e5484d);color:#fff" onclick="deleteTrainModel(\'' + (m.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">🗑️</button>' +
-        '</td></tr>';
-    });
-    document.getElementById('trainTableBody').innerHTML = html;
-
-    var pagHtml = '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="trainChangePage(' + (trainCurrentPage - 1) + ')" ' + (trainCurrentPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
-      '<span>第 ' + data.page + '/' + data.total_pages + ' 页 · 共 ' + data.total + ' 条</span>' +
-      '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="trainChangePage(' + (trainCurrentPage + 1) + ')" ' + (trainCurrentPage >= data.total_pages ? 'disabled' : '') + '>下一页</button>';
-    document.getElementById('trainPagination').innerHTML = pagHtml;
-  } catch(e) {
-    showToast('加载训练模型列表失败', 'error');
-  }
-}
-
-function escJsStr(s) {
-  return '"' + String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
-}
-
-function debouncedTrainSearch() {
-  clearTimeout(trainSearchTimer);
-  trainSearchTimer = setTimeout(function() {
-    trainCurrentPage = 1;
-    searchTrainModels();
-  }, 300);
-}
-
-function trainChangePage(page) { trainCurrentPage = page; searchTrainModels(); }
-
-function addTrainModel() {
-  editingTrainName = null;
-  var formHtml =
-    '<div class="form-group"><label>模型名称 *</label><input type="text" id="edit_train_name" placeholder="如 Qwen2.5-72B"></div>' +
-    '<div class="form-group"><label>参数量</label><input type="text" id="edit_train_params" placeholder="如 72B"></div>' +
-    '<div class="form-group"><label>任务</label><input type="text" id="edit_train_task" placeholder="如 预训练 / 微调"></div>' +
-    '<div class="form-group"><label>集群</label><input type="text" id="edit_train_cluster" placeholder="如 1x8 (A3)"></div>' +
-    '<div class="form-group"><label>精度</label><input type="text" id="edit_train_precision" placeholder="如 BF16"></div>' +
-    '<div class="form-group"><label>框架</label><input type="text" id="edit_train_framework" placeholder="如 MM / LLM"></div>' +
-    '<div class="form-group"><label>状态</label><input type="text" id="edit_train_status" placeholder="如 已支持"></div>' +
-    '<div class="form-group"><label>分类</label><input type="text" id="edit_train_category" placeholder="如 大语言模型"></div>' +
-    '<div class="form-group"><label>来源</label><input type="text" id="edit_train_source" placeholder="如 MindSpeed-MM"></div>' +
-    '<div class="form-group"><label>描述</label><textarea id="edit_train_desc" rows="2"></textarea></div>';
-  document.getElementById('editForm').innerHTML = formHtml;
-  document.getElementById('editModal').classList.add('active');
-}
-
-async function editTrainModel(name) {
-  var res, data, m;
-  try {
-    res = await fetch('/admin/api/train-models/' + encodeURIComponent(name));
-    data = await res.json();
-    m = data.model;
-  } catch (e) { console.error(e); showToast('加载训练模型失败', 'error'); return; }
-  if (!m) { showToast('未找到该模型', 'error'); return; }
-  editingTrainName = name;
-  var formHtml =
-    '<div class="form-group"><label>模型名称（只读）</label><input type="text" value="' + escAttr(m.name) + '" readonly></div>' +
-    '<div class="form-group"><label>参数量</label><input type="text" id="edit_train_params" value="' + escAttr(m.params) + '"></div>' +
-    '<div class="form-group"><label>任务</label><input type="text" id="edit_train_task" value="' + escAttr(m.task) + '"></div>' +
-    '<div class="form-group"><label>集群</label><input type="text" id="edit_train_cluster" value="' + escAttr(m.cluster) + '"></div>' +
-    '<div class="form-group"><label>精度</label><input type="text" id="edit_train_precision" value="' + escAttr(m.precision) + '"></div>' +
-    '<div class="form-group"><label>框架</label><input type="text" id="edit_train_framework" value="' + escAttr(m.framework) + '"></div>' +
-    '<div class="form-group"><label>状态</label><input type="text" id="edit_train_status" value="' + escAttr(m.status) + '"></div>' +
-    '<div class="form-group"><label>分类</label><input type="text" id="edit_train_category" value="' + escAttr(m.category) + '"></div>' +
-    '<div class="form-group"><label>来源</label><input type="text" id="edit_train_source" value="' + escAttr(m.source) + '"></div>' +
-    '<div class="form-group"><label>描述</label><textarea id="edit_train_desc" rows="2">' + escAttr(m.desc) + '</textarea></div>';
-  document.getElementById('editForm').innerHTML = formHtml;
-  document.getElementById('editModal').classList.add('active');
-}
-
-function saveTrainModel() {
-  if (editingTrainName) {
-    // 更新
-    var data = {
-      name: document.getElementById('edit_train_name') ? document.getElementById('edit_train_name').value : editingTrainName,
-      params: document.getElementById('edit_train_params').value,
-      task: document.getElementById('edit_train_task').value,
-      cluster: document.getElementById('edit_train_cluster').value,
-      precision: document.getElementById('edit_train_precision').value,
-      framework: document.getElementById('edit_train_framework').value,
-      status: document.getElementById('edit_train_status').value,
-      category: document.getElementById('edit_train_category').value,
-      source: document.getElementById('edit_train_source').value,
-      desc: document.getElementById('edit_train_desc').value
-    };
-    fetch('/admin/api/train-models/' + encodeURIComponent(editingTrainName), {
-      method: 'PUT',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(data)
-    }).then(function(res) {
-      if (res.ok) { showToast('训练模型已更新', 'success'); closeEditModal(); searchTrainModels(); }
-      else { showToast('更新失败', 'error'); }
-    }).catch(function() { showToast('更新失败', 'error'); });
-  } else {
-    // 新增
-    var data = {
-      name: document.getElementById('edit_train_name').value,
-      params: document.getElementById('edit_train_params').value,
-      task: document.getElementById('edit_train_task').value,
-      cluster: document.getElementById('edit_train_cluster').value,
-      precision: document.getElementById('edit_train_precision').value,
-      framework: document.getElementById('edit_train_framework').value,
-      status: document.getElementById('edit_train_status').value,
-      category: document.getElementById('edit_train_category').value,
-      source: document.getElementById('edit_train_source').value,
-      desc: document.getElementById('edit_train_desc').value
-    };
-    fetch('/admin/api/train-models', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(data)
-    }).then(function(res) {
-      return res.json().then(function(d) { return {ok: res.ok, d: d}; });
-    }).then(function(r) {
-      if (r.ok) { showToast('训练模型已新增', 'success'); closeEditModal(); searchTrainModels(); }
-      else { showToast(r.d.error || '新增失败', 'error'); }
-    }).catch(function() { showToast('新增失败', 'error'); });
-  }
-}
-
-async function deleteTrainModel(name) {
-  if (!confirm('确定删除训练模型 ' + name + ' 吗？')) return;
-  try {
-    var res = await fetch('/admin/api/train-models/' + encodeURIComponent(name), { method: 'DELETE' });
-    if (res.ok) { showToast('训练模型已删除', 'success'); searchTrainModels(); }
-    else { showToast('删除失败', 'error'); }
-  } catch(e) { showToast('删除失败', 'error'); }
 }
 
 // ============ 数据来源 ============
@@ -811,6 +1111,8 @@ async function editBenchmark(id) {
   } catch (e) { console.error(e); showToast('加载评测基准失败', 'error'); return; }
   if (!b) { showToast('未找到该评测基准', 'error'); return; }
   editingBenchmarkId = id;
+  document.getElementById('editModalTitle').textContent = '✏️ 编辑评测基准';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存';
   var fields = ['shortName','fullName','category','language','description','institution','problemCount','metrics','difficultyLevel','releaseDate','datasetLink','paperLink','viewCount','isOfficial'];
   var formHtml = '';
   fields.forEach(function(f) {
@@ -900,6 +1202,8 @@ async function editQuoteService(code) {
   } catch (e) { console.error(e); showToast('加载服务失败', 'error'); return; }
   if (!s) { showToast('未找到该服务', 'error'); return; }
   editingQuoteServiceCode = code;
+  document.getElementById('editModalTitle').textContent = '✏️ 编辑使能服务';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存服务';
   var catOptions = data.categories.map(function(c) {
     return '<option value="' + c.id + '" ' + (c.id === s.category ? 'selected' : '') + '>' + escAttr(c.name) + '</option>';
   }).join('');
@@ -937,6 +1241,45 @@ async function deleteQuoteService(code) {
     if (res.ok) { showToast('已删除服务 ' + code, 'success'); loadQuoteServices(); }
     else { showToast('删除失败', 'error'); }
   } catch(e) { showToast('删除失败', 'error'); }
+}
+
+async function exportQuoteServices() {
+  try {
+    var res = await fetch('/admin/api/quote/services/export');
+    if (!res.ok) { showToast('导出失败', 'error'); return; }
+    var blob = await res.blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'quote_services.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('导出成功', 'success');
+  } catch(e) { showToast('导出失败', 'error'); }
+}
+
+async function importQuoteServices(fileInput) {
+  var file = fileInput.files[0];
+  if (!file) return;
+  if (!file.name.endsWith('.csv')) { showToast('请上传 .csv 文件', 'error'); fileInput.value = ''; return; }
+  if (!confirm('确定导入该 CSV 文件？将覆盖当前所有服务目录。')) { fileInput.value = ''; return; }
+  var formData = new FormData();
+  formData.append('file', file);
+  try {
+    var res = await fetch('/admin/api/quote/services/import', {
+      method: 'POST',
+      body: formData
+    });
+    var result = await res.json();
+    if (res.ok) {
+      showToast('导入成功：' + result.count + ' 项', 'success');
+      loadQuoteServices();
+    } else {
+      showToast(result.error || '导入失败', 'error');
+    }
+  } catch(e) {
+    showToast('导入失败：' + e.message, 'error');
+  }
+  fileInput.value = '';
 }
 
 // ============ 使能服务报价单管理 ============
@@ -1009,6 +1352,8 @@ function renderQuoteSheetDetail(h) {
       '<td>' + it.days + '</td>' +
       '<td>' + (it.price_per_day || 0).toLocaleString('zh-CN') + '</td>' +
       '<td>' + (it.amount || 0).toLocaleString('zh-CN') + '</td>' +
+      '<td>' + escAttr(it.implementation || '') + '</td>' +
+      '<td>' + escAttr((it.deliverables || []).join('；')) + '</td>' +
       '</tr>';
   }).join('');
   var html =
@@ -1026,6 +1371,8 @@ function renderQuoteSheetDetail(h) {
         '<th style="padding:8px;border:1px solid var(--border);text-align:left">人天</th>' +
         '<th style="padding:8px;border:1px solid var(--border);text-align:left">单价(元)</th>' +
         '<th style="padding:8px;border:1px solid var(--border);text-align:left">金额(元)</th>' +
+        '<th style="padding:8px;border:1px solid var(--border);text-align:left">实施内容</th>' +
+        '<th style="padding:8px;border:1px solid var(--border);text-align:left">交付物</th>' +
       '</tr></thead><tbody>' + itemsHtml + '</tbody></table></div>' +
     '<div style="margin-top:14px;font-weight:700;text-align:right">合计：¥ ' + (h.total_amount || 0).toLocaleString('zh-CN') + ' 元（' + h.total_days + ' 人天）</div>' +
     '<div style="text-align:right;color:var(--text-secondary);margin-top:4px">大写：' + escAttr(h.total_amount_cn || '') + '</div>';
@@ -1404,6 +1751,8 @@ async function editGlobalModel(id) {
   } catch (e) { console.error(e); showToast('加载全球模型失败', 'error'); return; }
   if (!m) { showToast('未找到该模型', 'error'); return; }
   editingGlobalModelId = id;
+  document.getElementById('editModalTitle').textContent = '✏️ 编辑全球模型';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存';
   var fields = ['model_abbr_name','model_code','model_TYPE_NAME','orgName','parameterSizeDisplay','parameter_size','commercial_usage','viewCount','releaseStatus','lifecycleStatus','publish_time','knowledgeCutoffDate','totalParamsB','activeParamsB','scaleBucket','aliases'];
   var formHtml = '';
   fields.forEach(function(f) {
@@ -1475,6 +1824,14 @@ async function searchHardwareParams() {
     var res = await fetch('/admin/api/gpu-lib?search=' + encodeURIComponent(search) + '&source=' + encodeURIComponent(source));
     var data = await res.json();
     document.getElementById('hardwareParamCount').textContent = data.total_all;
+
+    // 获取全球硬件总数（global-hardware.json）用于对比
+    try {
+      var ghRes = await fetch('/admin/api/homepage/global-hardware');
+      var ghData = await ghRes.json();
+      document.getElementById('globalHwTotalHint').textContent = ghData.total || 0;
+    } catch(e) { /* 静默忽略 */ }
+
     var html = '';
     data.hardware.forEach(function(h) {
       var srcBadge = h._fromGlobal ? '<span class="badge badge-info">全球提取</span>' : '<span class="badge badge-success">内置</span>';
@@ -1501,6 +1858,84 @@ function debouncedHardwareParamSearch() {
   hardwareParamSearchTimer = setTimeout(searchHardwareParams, 300);
 }
 
+// 一键导入：从 data/hardware.json、data/nv-hardware.json 提取参数写入 GPU_LIB，同名条目跳过
+async function importGlobalHardware() {
+  if (!confirm('将从 data/hardware.json、data/nv-hardware.json 提取硬件参数并导入 GPU_LIB。\n同名条目不会被覆盖，是否继续？')) return;
+  var msgEl = document.getElementById('hardwareImportMsg');
+  msgEl.innerHTML = '<span style="color:var(--text-secondary)">⏳ 正在解析并导入…</span>';
+  try {
+    var res = await fetch('/admin/api/gpu-lib/import-global', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({source: 'ascend_nv'})
+    });
+    var data = await res.json();
+    if (data.success) {
+      var names = (data.added_names || []).join('、');
+      msgEl.innerHTML = '<span style="color:var(--success,#2f9e44)">✅ 新增 ' + data.added + ' 条，跳过已存在 ' + data.skipped_existing + ' 条，当前共 ' + data.total + ' 条'
+        + (names ? '<br><span style="color:var(--text-secondary)">' + escAttr(names) + '</span>' : '') + '</span>';
+      searchHardwareParams();
+    } else {
+      msgEl.innerHTML = '<span style="color:var(--danger,#e5484d)">❌ ' + escAttr(data.error || '导入失败') + '</span>';
+    }
+  } catch(e) {
+    msgEl.innerHTML = '<span style="color:var(--danger,#e5484d)">❌ 导入失败</span>';
+  }
+}
+
+// 从 global-hardware.json（200条多厂商数据）导入 GPU_LIB
+async function importGlobalHardwareV2() {
+  if (!confirm('将从 data/global-hardware.json（200 条多厂商硬件）提取参数并导入 GPU_LIB。\n同名条目不会被覆盖，是否继续？')) return;
+  var msgEl = document.getElementById('hardwareImportMsg');
+  msgEl.innerHTML = '<span style="color:var(--text-secondary)">⏳ 正在从全球硬件数据导入…</span>';
+  try {
+    var res = await fetch('/admin/api/gpu-lib/import-global', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({source: 'global'})
+    });
+    var data = await res.json();
+    if (data.success) {
+      var names = (data.added_names || []).join('、');
+      msgEl.innerHTML = '<span style="color:var(--success,#2f9e44)">✅ 全球硬件导入完成：新增 ' + data.added + ' 条，跳过已存在 ' + data.skipped_existing + ' 条，当前共 ' + data.total + ' 条'
+        + (names ? '<br><span style="color:var(--text-secondary)">' + escAttr(names) + '</span>' : '') + '</span>';
+      searchHardwareParams();
+    } else {
+      msgEl.innerHTML = '<span style="color:var(--danger,#e5484d)">❌ ' + escAttr(data.error || '导入失败') + '</span>';
+    }
+  } catch(e) {
+    msgEl.innerHTML = '<span style="color:var(--danger,#e5484d)">❌ 导入失败</span>';
+  }
+}
+
+// 导出 GPU_LIB（JSON / CSV）
+async function exportGpuLib(fmt) {
+  try {
+    var res = await fetch('/admin/api/gpu-lib/export', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format: fmt})
+    });
+    var data = await res.json();
+    if (!data.success) { showToast(data.error || '导出失败', 'error'); return; }
+    var blob, ext;
+    if (fmt === 'csv') {
+      blob = new Blob(['\ufeff' + data.content], {type: 'text/csv;charset=utf-8;'});
+      ext = 'csv';
+    } else {
+      blob = new Blob([data.content], {type: 'application/json'});
+      ext = 'json';
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'gpu_lib_export_' + Date.now() + '.' + ext;
+    a.click(); URL.revokeObjectURL(url);
+    showToast('已导出 ' + data.count + ' 条 GPU 参数（' + fmt.toUpperCase() + '）', 'success');
+  } catch(e) {
+    showToast('导出失败', 'error');
+  }
+}
+
 function buildGlForm(g) {
   var formHtml = '';
   GL_FIELDS.forEach(function(f) {
@@ -1519,6 +1954,8 @@ function editHardwareParam(name) {
       if (!h) { showToast('未找到该 GPU', 'error'); return; }
       editingHardwareParamId = name;
       editingHardwareParamSource = null;
+      document.getElementById('editModalTitle').textContent = '✏️ 编辑硬件参数';
+      document.getElementById('editModalSaveBtn').textContent = '💾 保存';
       document.getElementById('editForm').innerHTML = buildGlForm(h);
       document.getElementById('editModal').classList.add('active');
     })
@@ -1528,6 +1965,8 @@ function editHardwareParam(name) {
 function addHardwareParam() {
   editingHardwareParamId = '__new__';
   editingHardwareParamSource = null;
+  document.getElementById('editModalTitle').textContent = '✏️ 新增硬件参数';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存';
   document.getElementById('editForm').innerHTML = buildGlForm(null);
   document.getElementById('editModal').classList.add('active');
 }
@@ -1656,6 +2095,8 @@ function editModelParam(code) {
       var m = (data.models || []).find(function(x) { return String(x.modelCode) === String(code); });
       if (!m) { showToast('未找到该模型', 'error'); return; }
       editingModelParamId = code;
+      document.getElementById('editModalTitle').textContent = '✏️ 编辑模型参数';
+      document.getElementById('editModalSaveBtn').textContent = '💾 保存';
       document.getElementById('editForm').innerHTML = buildMpForm(m, false);
       document.getElementById('editModal').classList.add('active');
     })
@@ -1664,6 +2105,8 @@ function editModelParam(code) {
 
 function addModelParam() {
   editingModelParamId = '__new__';
+  document.getElementById('editModalTitle').textContent = '✏️ 新增模型参数';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存';
   document.getElementById('editForm').innerHTML = buildMpForm(null, true);
   document.getElementById('editModal').classList.add('active');
 }
@@ -1806,5 +2249,255 @@ async function syncModelParamsFromGlobal(fetchHf) {
     showToast(label + '失败', 'error');
   } finally {
     btns.forEach(function(b) { b.disabled = false; });
+  }
+}
+
+// ============ 昇腾模型适配清单-模型参数管理 ============
+let editingAscendModelParamId = null;
+let ascendModelParamPage = 1;
+let ascendModelParamSearchTimer = null;
+let ascendModelParamPollTimer = null;
+let ascendModelParamPolling = false;
+
+var AMP_NUMERIC = ['totalParams','activeParams','layers','attentionHeads','kvHeads','headDim','context'];
+
+function ampFmt(v) {
+  if (v === null || v === undefined || v === '') return '<span style="color:var(--text-secondary)">-</span>';
+  return Number(v).toLocaleString('en-US');
+}
+
+async function searchAscendModelParams(page) {
+  if (page) ascendModelParamPage = page;
+  var search = document.getElementById('ascendModelParamSearch').value;
+  var hasParams = document.getElementById('ascendModelParamHasFilter').value;
+  var source = document.getElementById('ascendModelParamSourceFilter').value;
+  try {
+    var res = await fetch('/admin/api/ascend-model-params?search=' + encodeURIComponent(search) +
+      '&hasParams=' + encodeURIComponent(hasParams) + '&source=' + encodeURIComponent(source) +
+      '&page=' + ascendModelParamPage + '&page_size=50');
+    var data = await res.json();
+    document.getElementById('ascendModelParamCount').textContent = data.total_all;
+    var html = '';
+    (data.models || []).forEach(function(m) {
+      var moeBadge = m.isMoE === '是'
+        ? '<span class="badge badge-warning">MoE</span>'
+        : (m.isMoE === '否' ? '<span class="badge badge-success">Dense</span>' : '<span style="color:var(--text-secondary)">-</span>');
+      var srcBadge = m.source ? ' <span class="badge" style="background:var(--bg-hover);color:var(--text-secondary)">' + escAttr(m.source) + '</span>' : '';
+      var repoLink = m.repoUrl
+        ? '<br><a href="' + escAttr(m.repoUrl) + '" target="_blank" rel="noopener" style="color:var(--primary);font-size:0.7rem">🔗 模型仓库</a>'
+        : '';
+      html += '<tr>' +
+        '<td><strong>' + escAttr(m.name) + '</strong>' + srcBadge +
+          '<br><span style="color:var(--text-secondary);font-size:0.7rem">' + escAttr(m.modelCode) + '</span>' + repoLink + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.totalParams) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.activeParams) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.layers) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.attentionHeads) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.kvHeads) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.headDim) + '</td>' +
+        '<td style="text-align:right;font-size:0.78rem">' + ampFmt(m.context) + '</td>' +
+        '<td style="font-size:0.78rem">' + escAttr(m.architecture || '-') + '</td>' +
+        '<td style="font-size:0.78rem">' + moeBadge + '</td>' +
+        '<td style="white-space:nowrap">' +
+          '<button class="btn btn-primary btn-sm" title="从模型仓库 config.json 补全" onclick="fetchAscendModelConfig(\'' + escJs(m.modelCode) + '\')">⬇️</button> ' +
+          '<button class="btn btn-primary btn-sm" onclick="editAscendModelParam(\'' + escJs(m.modelCode) + '\')">✏️</button> ' +
+          '<button class="btn btn-danger btn-sm" onclick="deleteAscendModelParam(\'' + escJs(m.modelCode) + '\')">🗑️</button>' +
+        '</td></tr>';
+    });
+    document.getElementById('ascendModelParamTableBody').innerHTML = html ||
+      '<tr><td colspan="11" style="text-align:center;color:var(--text-secondary)">暂无模型参数</td></tr>';
+    var pagHtml = '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="searchAscendModelParams(' + (ascendModelParamPage - 1) + ')" ' + (ascendModelParamPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
+      '<span>第 ' + data.page + '/' + data.total_pages + ' 页 · 共 ' + data.total + ' 条</span>' +
+      '<button class="btn btn-sm" style="background:var(--bg-hover);color:var(--text)" onclick="searchAscendModelParams(' + (ascendModelParamPage + 1) + ')" ' + (ascendModelParamPage >= data.total_pages ? 'disabled' : '') + '>下一页</button>';
+    document.getElementById('ascendModelParamPagination').innerHTML = pagHtml;
+  } catch(e) { showToast('加载昇腾模型参数失败', 'error'); }
+}
+
+function buildAmpForm(m, isNew) {
+  var formHtml = '';
+  var codeVal = m ? (m.modelCode || '') : '';
+  formHtml += '<div class="form-group"><label>模型标识(modelCode)</label><input type="text" id="edit_amp_modelCode" value="' + escAttr(codeVal) + '" ' + (isNew ? 'placeholder="如 Eco-Tech/GLM-5-w4a8"' : 'readonly') + '></div>';
+  MP_FIELDS.forEach(function(f) {
+    var val = m ? m[f.key] : '';
+    if (val == null) val = '';
+    formHtml += '<div class="form-group"><label>' + f.label + '</label><input type="text" id="edit_amp_' + f.key + '" value="' + escAttr(String(val)) + '"' + (f.key === 'name' ? ' placeholder="模型名称（必填）"' : '') + '></div>';
+  });
+  var repoVal = m ? (m.repoUrl || '') : '';
+  formHtml += '<div class="form-group"><label>模型仓库地址(可选)</label><input type="text" id="edit_amp_repoUrl" value="' + escAttr(repoVal) + '" placeholder="https://modelers.cn/models/... 或 https://gitcode.com/..."></div>';
+  return formHtml;
+}
+
+function editAscendModelParam(code) {
+  fetch('/admin/api/ascend-model-params?search=' + encodeURIComponent(code) + '&page_size=100')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var m = (data.models || []).find(function(x) { return String(x.modelCode) === String(code); });
+      if (!m) { showToast('未找到该模型', 'error'); return; }
+      editingAscendModelParamId = code;
+      document.getElementById('editModalTitle').textContent = '✏️ 编辑昇腾模型参数';
+      document.getElementById('editModalSaveBtn').textContent = '💾 保存';
+      document.getElementById('editForm').innerHTML = buildAmpForm(m, false);
+      document.getElementById('editModal').classList.add('active');
+    })
+    .catch(function() { showToast('加载模型失败', 'error'); });
+}
+
+function addAscendModelParam() {
+  editingAscendModelParamId = '__new__';
+  document.getElementById('editModalTitle').textContent = '✏️ 新增昇腾模型参数';
+  document.getElementById('editModalSaveBtn').textContent = '💾 保存';
+  document.getElementById('editForm').innerHTML = buildAmpForm(null, true);
+  document.getElementById('editModal').classList.add('active');
+}
+
+async function saveAscendModelParam() {
+  if (!editingAscendModelParamId) return;
+  var data = {};
+  var code = (document.getElementById('edit_amp_modelCode').value || '').trim();
+  var name = (document.getElementById('edit_amp_name').value || '').trim();
+  if (!code) { showToast('模型标识不能为空', 'error'); return; }
+  if (!name) { showToast('模型名称不能为空', 'error'); return; }
+  data.modelCode = code;
+  data.name = name;
+  MP_FIELDS.forEach(function(f) {
+    if (f.key === 'name') return;
+    var el = document.getElementById('edit_amp_' + f.key);
+    if (!el) return;
+    var v = el.value.trim();
+    if (f.key === 'architecture' || f.key === 'isMoE') { data[f.key] = v; return; }
+    if (v === '') { data[f.key] = null; }
+    else {
+      var n = Number(v);
+      data[f.key] = isNaN(n) ? null : n;
+    }
+  });
+  var repoEl = document.getElementById('edit_amp_repoUrl');
+  if (repoEl) data.repoUrl = repoEl.value.trim();
+  var isNew = editingAscendModelParamId === '__new__';
+  var url = isNew ? '/admin/api/ascend-model-params' : '/admin/api/ascend-model-params/' + encodeURIComponent(editingAscendModelParamId);
+  try {
+    var res = await fetch(url, {
+      method: isNew ? 'POST' : 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    var result = await res.json();
+    if (res.ok) { showToast(isNew ? '昇腾模型参数已新增' : '昇腾模型参数已更新', 'success'); closeEditModal(); searchAscendModelParams(); }
+    else { showToast(result.error || '保存失败', 'error'); }
+  } catch(e) { showToast('保存失败', 'error'); }
+}
+
+async function deleteAscendModelParam(code) {
+  if (!confirm('确定删除模型「' + code + '」？')) return;
+  try {
+    var res = await fetch('/admin/api/ascend-model-params/' + encodeURIComponent(code), {method: 'DELETE'});
+    if (res.ok) { showToast('昇腾模型参数已删除', 'success'); searchAscendModelParams(); }
+    else { showToast('删除失败', 'error'); }
+  } catch(e) { showToast('删除失败', 'error'); }
+}
+
+async function fetchAscendModelConfig(code) {
+  if (!confirm('从对应模型仓库抓取「' + code + '」的 config.json 并回填参数？')) return;
+  showToast('正在抓取 config.json，请稍候...', 'info');
+  try {
+    var res = await fetch('/admin/api/ascend-model-params/fetch-config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code: code})
+    });
+    var result = await res.json();
+    if (res.ok && result.success) {
+      showToast('config.json 抓取成功（' + (result.configPath || 'config.json') + '）', 'success');
+    } else {
+      showToast(result.error || '抓取失败', 'error');
+    }
+    searchAscendModelParams();
+  } catch(e) { showToast('抓取 config.json 失败', 'error'); }
+}
+
+function debouncedAscendModelParamSearch() {
+  clearTimeout(ascendModelParamSearchTimer);
+  ascendModelParamSearchTimer = setTimeout(function() {
+    ascendModelParamPage = 1;
+    searchAscendModelParams(1);
+  }, 300);
+}
+
+function _setAmpSyncButtons(disabled) {
+  document.querySelectorAll('#section-ascend-model-params .search-bar button[onclick^="syncAscendModelParams"]')
+    .forEach(function(b) { b.disabled = disabled; });
+}
+
+function _renderAmpSyncMsg(s) {
+  var el = document.getElementById('ascendModelParamSyncMsg');
+  if (!el) return;
+  if (s.running) {
+    el.textContent = '⏳ 同步中：' + (s.done || 0) + '/' + (s.total || 0) +
+      '（已获取 ' + (s.fetched || 0) + '，无config ' + (s.missing || 0) +
+      '，失败 ' + (s.failed || 0) + '，跳过 ' + (s.skipped || 0) + '）';
+  } else if (s.finished_at) {
+    el.textContent = '✅ 上次同步完成（' + s.finished_at + '）：共 ' + (s.total || 0) +
+      ' 个模型，已获取 ' + (s.fetched || 0) + '，无config ' + (s.missing || 0) +
+      '，失败 ' + (s.failed || 0) + '，跳过 ' + (s.skipped || 0);
+  } else {
+    el.textContent = '';
+  }
+}
+
+function _startAmpPoll() {
+  if (ascendModelParamPolling) return;
+  ascendModelParamPolling = true;
+  _setAmpSyncButtons(true);
+  ascendModelParamPollTimer = setInterval(async function() {
+    try {
+      var r = await fetch('/admin/api/ascend-model-params/sync/status');
+      var s = await r.json();
+      _renderAmpSyncMsg(s);
+      if (!s.running) {
+        clearInterval(ascendModelParamPollTimer);
+        ascendModelParamPollTimer = null;
+        ascendModelParamPolling = false;
+        _setAmpSyncButtons(false);
+        if ((s.done || 0) > 0) {
+          showToast('同步完成：已获取 ' + (s.fetched || 0) + '，无config ' + (s.missing || 0) +
+                    '，失败 ' + (s.failed || 0), 'success');
+          searchAscendModelParams(1);
+        }
+      }
+    } catch(e) { /* 轮询失败继续 */ }
+  }, 2000);
+}
+
+async function pollAscendModelParamSync() {
+  try {
+    var r = await fetch('/admin/api/ascend-model-params/sync/status');
+    var s = await r.json();
+    _renderAmpSyncMsg(s);
+    if (s.running) _startAmpPoll();
+  } catch(e) { /* ignore */ }
+}
+
+async function syncAscendModelParams(force) {
+  var label = force ? '全量重抓 config.json' : '同步（增量）';
+  if (!confirm('将从「昇腾模型适配清单」同步大模型清单，并逐个读取对应模型仓库的 config.json 解析模型参数。\n' +
+               '当前模式：' + label + '。\n' + (force ? '将重新抓取所有已检查过的模型，耗时较长。' : '仅抓取尚未检查的新模型。') + '\n是否继续？')) return;
+  _setAmpSyncButtons(true);
+  try {
+    var res = await fetch('/admin/api/ascend-model-params/sync', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({force: !!force})
+    });
+    var r = await res.json();
+    if (!res.ok || !r.success) {
+      showToast(r.error || '启动同步失败', 'error');
+      _setAmpSyncButtons(false);
+      return;
+    }
+    showToast(r.started ? '同步任务已启动' : '同步任务正在运行', 'info');
+    _startAmpPoll();
+  } catch(e) {
+    showToast('启动同步失败', 'error');
+    _setAmpSyncButtons(false);
   }
 }

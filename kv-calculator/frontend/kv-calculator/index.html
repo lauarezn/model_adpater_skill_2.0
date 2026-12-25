@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推理资源评估 · 昇腾 NPU</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-theme="auto">
+<header class="site-header">
+  <div class="header-inner">
+    <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+    <div class="title-block">
+      <h1>推理资源评估</h1>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 配置 -->
+  <aside class="control-card" id="panel-inputs">
+    <div class="section-title">
+      <div><span class="eyebrow">CONFIGURATION</span><h2>模型与负载</h2></div>
+      <button id="btn-reset" type="button" class="reset">重置</button>
+    </div>
+    <fieldset>
+      <legend>模型配置</legend>
+      <div class="form-grid model-grid">
+        <div class="field">
+          <label for="family-select">厂商</label>
+          <select id="family-select" aria-label="选择厂商"></select>
+        </div>
+        <div class="field">
+          <label for="model-select">模型</label>
+          <select id="model-select" aria-label="选择模型"></select>
+        </div>
+        <div class="field span2">
+          <label for="weight-select">权重</label>
+          <select id="weight-select" aria-label="选择权重仓库"></select>
+        </div>
+      </div>
+      <div class="form-grid" id="form-model"></div>
+    </fieldset>
+    <fieldset>
+      <legend>芯片设置</legend>
+      <div class="form-grid" id="form-device"></div>
+    </fieldset>
+    <fieldset>
+      <legend>并行策略</legend>
+      <div class="form-grid" id="form-parallel"></div>
+    </fieldset>
+    <fieldset>
+      <legend>服务参数</legend>
+      <div class="form-grid" id="form-runtime"></div>
+    </fieldset>
+    <fieldset>
+      <legend>负载参数</legend>
+      <div class="form-grid" id="form-load"></div>
+    </fieldset>
+    <fieldset>
+      <legend>运行时</legend>
+      <div class="form-grid" id="form-kvrt"></div>
+    </fieldset>
+    <div id="error-bar" class="error-bar" hidden></div>
+  </aside>
+
+  <!-- 结果 -->
+  <section class="results">
+    <div class="pd-tabs view-tabs" id="view-tabs" role="tablist" aria-label="计算视图切换">
+      <button type="button" class="pd-tab view-tab active" role="tab" aria-selected="true" data-view="single">单卡 KV Cache / 最大并发</button>
+      <button type="button" class="pd-tab view-tab" role="tab" aria-selected="false" data-view="min_cards">求最小卡数</button>
+      <button type="button" class="pd-tab view-tab" role="tab" aria-selected="false" data-view="judge_given">给定卡数可行性</button>
+      <button type="button" class="pd-tab view-tab" role="tab" aria-selected="false" data-view="fixed_concurrency">固定并发总 KV</button>
+    </div>
+
+    <div id="view-single" class="view-single">
+      <article class="hero-card" id="hero-memory"></article>
+
+      <div id="weight-progress" class="weight-progress" hidden>
+        <div class="wp-bar"><span id="weight-progress-bar"></span></div>
+        <div class="wp-label" id="weight-progress-label"></div>
+      </div>
+      <div id="active-model" class="active-model" hidden></div>
+      <div id="active-model-meta" class="model-meta" hidden></div>
+
+      <div class="panel">
+        <div id="kpi-tiles" class="kpi-tiles"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">MEMORY MAP</span><h2>显存构成</h2></div>
+          <span class="unit-pill" id="mem-total">GiB</span>
+        </div>
+        <div id="mem-stack"></div>
+        <div class="detail-box">
+          <div class="detail-head">
+            <span class="detail-title">权重分片</span>
+            <span class="detail-value" id="weight-split-total"></span>
+          </div>
+          <div id="weight-split"></div>
+        </div>
+        <div id="host-memory"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">KV CACHE</span><h2>KV Cache Memory 预估</h2></div>
+        </div>
+        <div id="kv-memory"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">CONCURRENCY</span><h2>最大并发预估</h2></div>
+        </div>
+        <div id="concurrency"></div>
+      </div>
+    </div>
+
+    <div id="view-planning" class="view-planning" hidden>
+      <div class="panel plan-panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">DEPLOY PLANNING</span><h2 id="plan-title">求最小卡数</h2></div>
+        </div>
+        <p class="plan-hint">复用左侧模型、权重、芯片与服务参数；并行策略按物理卡自动枚举 TP/DP/EP（TP 需整除 world 与 attention_heads，EP 默认 TP×DP）。</p>
+        <div class="plan-controls" id="plan-controls">
+          <div class="field plan-field" data-plan-for="min_cards fixed_concurrency">
+            <label for="plan-max-cards">最大搜索卡数</label>
+            <input type="number" id="plan-max-cards" min="1" max="64" step="1" value="16">
+          </div>
+          <div class="field plan-field" data-plan-for="judge_given">
+            <label for="plan-cards">卡数</label>
+            <input type="number" id="plan-cards" min="1" step="1" placeholder="如 4">
+          </div>
+          <div class="field plan-field" data-plan-for="fixed_concurrency">
+            <label for="plan-concurrency">固定并发数</label>
+            <input type="number" id="plan-concurrency" min="1" step="1" placeholder="如 16">
+          </div>
+          <div class="field plan-field" data-plan-for="fixed_concurrency">
+            <label for="plan-fixed-cards">卡数（留空=搜索最小）</label>
+            <input type="number" id="plan-fixed-cards" min="1" step="1" placeholder="可选">
+          </div>
+          <label class="check-row plan-check">
+            <input type="checkbox" id="plan-no-ep">
+            <span>关闭专家并行（EP=0）</span>
+          </label>
+          <button type="button" id="plan-run" class="plan-run">计算</button>
+        </div>
+        <div id="error-bar-plan" class="error-bar" hidden></div>
+        <div id="plan-output" class="plan-output"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 依赖序:engine(util → data → common → device → profile → layout → pool_solver → layout_v4 → layout_v41 → layout_glm → layout_glm5_next → kv_index → analysis → pp → evaluate) → models → visualizer_catalog → repo_meta → checkpoint → mem_model → format → catalog → views → app → query -->
+<script src="js/engine/util.js"></script>
+<script src="js/engine/data.js"></script>
+<script src="js/engine/common.js"></script>
+<script src="js/engine/device.js"></script>
+<script src="js/engine/profile.js"></script>
+<script src="js/engine/layout.js"></script>
+<script src="js/engine/pool_solver.js"></script>
+<script src="js/engine/layout_v4.js"></script>
+<script src="js/engine/layout_v41.js"></script>
+<script src="js/engine/layout_glm.js"></script>
+<script src="js/engine/layout_glm5_next.js"></script>
+<script src="js/engine/kv_index.js"></script>
+<script src="js/engine/analysis.js"></script>
+<script src="js/engine/pp.js"></script>
+<script src="js/engine/evaluate.js"></script>
+<script src="js/models.js"></script>
+<script src="js/visualizer_catalog.js"></script>
+<script src="js/repo_meta.js"></script>
+<script src="js/checkpoint.js"></script>
+<script src="js/mem_model.js"></script>
+<script src="js/format.js"></script>
+<script src="js/latex.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/views/kpi.js"></script>
+<script src="js/views/kv_memory.js"></script>
+<script src="js/views/structure.js"></script>
+<script src="js/views/concurrency_charts.js"></script>
+<script src="js/views/host_memory.js"></script>
+<script src="js/views/planner.js"></script>
+<script src="js/app.js"></script>
+<script src="../query/kv_calculator.js"></script>
+</body>
+</html>

@@ -194,6 +194,32 @@ tr:hover { background: var(--bg-hover); }
 .badge-warning { background: rgba(245,158,11,0.2); color: var(--warning); }
 .badge-danger { background: rgba(239,68,68,0.2); color: var(--danger); }
 .badge-info { background: rgba(59,130,246,0.2); color: var(--primary); }
+.aa-admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.aa-admin-tab {
+  padding: 8px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.aa-admin-tab:hover { border-color: var(--primary); }
+.aa-admin-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.aa-admin-tab .count {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
 .search-bar {
   display: flex;
   gap: 12px;

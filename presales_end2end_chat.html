@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>端到端 Agent 流水线 · 对话工作台</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/auth.js"></script>
+<script>if (window.Auth) { Auth.init(); }</script>
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  var t = q.get('theme');
+  if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  if (q.get('embed') === '1') document.documentElement.classList.add('embed-mode');
+})();
+</script>
+<style>
+html, body { height: 100%; margin: 0; background: var(--color-bg); color: var(--color-text); font-family: system-ui, -apple-system, sans-serif; }
+body { overflow: hidden; }
+
+.chat-page { display: flex; flex-direction: row; height: 100vh; position: relative; }
+.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+html.embed-mode .chat-header { display: none; }
+
+/* 对话列表侧栏（嵌入工作台时显示） */
+.conv-sidebar { display: none; flex-direction: column; width: 220px; flex-shrink: 0; height: 100vh; box-sizing: border-box; border-right: 1px solid var(--color-border); background: var(--color-bg-secondary, #f8f9fa); }
+html.embed-mode .conv-sidebar { display: flex; }
+.conv-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px; }
+.conv-sidebar-title { font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
+.conv-new-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 0.76rem; cursor: pointer; white-space: nowrap; }
+.conv-new-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.conv-list { flex: 1; overflow-y: auto; padding: 4px 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.conv-empty { font-size: 0.78rem; color: var(--color-text-secondary); padding: 12px 6px; text-align: center; }
+.conv-item { display: flex; align-items: stretch; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.conv-item:hover { background: var(--color-bg-tertiary, #f1f5f9); }
+.conv-item.active { background: rgba(37, 99, 235, .10); background: color-mix(in srgb, var(--color-primary, #2563EB) 12%, transparent); border-color: var(--color-primary, #2563EB); box-shadow: inset 3px 0 0 var(--color-primary, #2563EB); }
+.conv-item.active:hover { background: rgba(37, 99, 235, .16); background: color-mix(in srgb, var(--color-primary, #2563EB) 18%, transparent); }
+.conv-item.active .conv-title { color: var(--color-primary, #2563EB); font-weight: 700; }
+.conv-item.active .conv-time { color: var(--color-primary, #2563EB); opacity: .85; }
+.conv-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 7px 8px; border: none; background: transparent; text-align: left; cursor: pointer; color: var(--color-text); font-family: inherit; }
+.conv-title { font-size: 0.8rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-time { font-size: 0.68rem; color: var(--color-text-secondary); }
+.conv-del { flex-shrink: 0; width: 24px; border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; font-size: 0.9rem; line-height: 1; border-radius: 6px; }
+.conv-del:hover { color: #dc3545; background: rgba(220, 53, 69, .1); }
+
+.chat-header { flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 12px 24px; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+.chat-header .header-main { flex: 1; min-width: 0; }
+.chat-header h1 { margin: 0; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chat-header .subtitle { margin: 4px 0 0; font-size: 0.78rem; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-header .badge { background: var(--color-accent, #006DB9); color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 0.68rem; font-weight: 500; }
+.back-link { color: var(--color-accent, #006DB9); text-decoration: none; font-size: 0.82rem; white-space: nowrap; }
+.back-link:hover { text-decoration: underline; }
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.auth-badge { font-size: 0.78rem; color: var(--color-text-secondary); white-space: nowrap; }
+
+.chat-messages { flex: 1; overflow-y: auto; padding: 20px 24px 10px; display: flex; flex-direction: column; gap: 14px; max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.msg { display: flex; gap: 10px; align-items: flex-start; }
+.msg.user { justify-content: flex-end; }
+.msg .avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; background: var(--color-bg-secondary, #f1f3f5); border: 1px solid var(--color-border); }
+.msg.user .avatar { background: var(--color-accent, #006DB9); color: #fff; border-color: transparent; }
+.msg-bubble { max-width: 82%; padding: 12px 16px; border-radius: 14px; font-size: 0.9rem; line-height: 1.65; word-break: break-word; }
+.msg-bubble p { margin: 0 0 8px; }
+.msg-bubble p:last-child { margin-bottom: 0; }
+.msg.user .msg-bubble { background: var(--color-accent, #006DB9); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
+.msg.assistant .msg-bubble { background: var(--color-bg-secondary, #f8f9fa); border: 1px solid var(--color-border); border-bottom-left-radius: 4px; }
+.msg.assistant .msg-bubble.card-bubble { width: 100%; max-width: 100%; }
+.msg .step-card { margin: 0; }
+.welcome-steps { margin: 6px 0 8px 20px; padding: 0; font-size: 0.86rem; line-height: 1.75; }
+
+.chat-input-area { flex-shrink: 0; border-top: 1px solid var(--color-border); background: var(--color-bg); padding: 12px 24px 16px; }
+.chat-input-box { max-width: 1100px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-bg); padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
+.chat-input-box:focus-within { border-color: var(--color-accent, #006DB9); box-shadow: 0 0 0 2px rgba(0, 109, 185, .12); }
+#chatInput { width: 100%; box-sizing: border-box; border: none; outline: none; resize: none; background: transparent; color: var(--color-text); font-size: 0.92rem; line-height: 1.55; max-height: 180px; min-height: 24px; padding: 2px 2px 6px; font-family: inherit; }
+.input-toolbar { display: flex; align-items: center; gap: 10px; }
+.icon-btn { cursor: pointer; font-size: 1.05rem; user-select: none; padding: 2px 6px; border-radius: 6px; }
+.icon-btn:hover { background: var(--color-bg-secondary, #f1f3f5); }
+.input-hint { flex: 1; font-size: 0.74rem; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 复用的结果卡片样式（与演示页一致） */
+.btn { padding: 8px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all .15s; }
+.btn-primary { background: var(--color-accent, #006DB9); color: #fff; }
+.btn-primary:hover { opacity: .85; }
+.btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+.btn-outline { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); }
+.btn-outline:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.btn-success { background: #28a745; color: #fff; }
+.btn-success:hover { opacity: .85; }
+
+.quick-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip-btn { padding: 6px 12px; border-radius: 16px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 0.8rem; cursor: pointer; transition: all .15s; }
+.chip-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.chip-btn.primary { background: var(--color-accent, #006DB9); border-color: transparent; color: #fff; }
+.chip-btn.primary:hover { opacity: .88; color: #fff; }
+.chat-hint { font-size: 0.82rem; color: var(--color-text-secondary); margin: 8px 0 0; }
+
+.typing { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--color-text-secondary); }
+.typing-dots { display: inline-flex; gap: 4px; }
+.typing-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .4; animation: blink 1.2s infinite; }
+.typing-dots i:nth-child(2) { animation-delay: .2s; }
+.typing-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; transform: scale(.85); } 40% { opacity: 1; transform: scale(1); } }
+
+.step-card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.step-card.done { border-color: #28a745; }
+.step-card.always-open .step-body { display: block; }
+.step-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--color-bg-secondary, #f8f9fa); border-bottom: 1px solid var(--color-border); }
+.step-header .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
+.step-header .step-num.ok { background: #28a745; color: #fff; }
+.step-header .step-title { flex: 1; font-weight: 600; font-size: 0.95rem; }
+.step-header .step-status-badge { font-size: 0.72rem; padding: 2px 10px; border-radius: 10px; }
+.step-header .step-status-badge.ok { background: #d4edda; color: #155724; }
+
+.step-body { padding: 16px 20px; display: none; }
+.step-body pre { background: var(--color-bg-secondary, #f8f9fa); border: 1px solid var(--color-border); border-radius: 8px; padding: 12px; font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
+.step-body .section-title { font-weight: 600; font-size: 0.9rem; margin: 14px 0 8px; }
+.step-body .summary-detail { color: var(--color-text-secondary); font-size: 0.86rem; margin: 4px 0 8px; }
+.step-body .intent-box { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-secondary); font-size: 0.86rem; line-height: 1.6; }
+.step-body .intent-tag { display: inline-block; padding: 2px 10px; margin: 0 6px 4px 0; border-radius: 12px; background: var(--color-accent, #006DB9); color: #fff; font-size: 0.76rem; font-weight: 600; }
+.step-body .intent-tag.secondary { background: #6c757d; }
+.step-body .clarify-box { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #d97706; background: #fff8eb; border-radius: 6px; font-size: 0.84rem; color: #8a5a00; }
+.step-body .decomp-box, .step-body .match-box { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-secondary); }
+.step-body .conclusion-box { margin: 12px 0; padding: 12px 14px; border: 1px solid #b7dfc0; border-radius: 8px; background: #f4fbf6; }
+.step-body .scenario-rec-box { margin: 12px 0; padding: 12px 14px; border: 1px solid #b7dfc0; border-radius: 8px; background: #f4fbf6; }
+[data-theme="dark"] .step-body .scenario-rec-box { background: #12261c; border-color: #1e7e34; }
+.step-body .scenario-rec-box .model-table { background: var(--color-bg); }
+.step-body .conclusion-headline { font-weight: 600; font-size: 0.92rem; line-height: 1.6; color: #145c2c; }
+.step-body .conclusion-status { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 500; background: #e5f5ea; color: #1e7e34; }
+.step-body .conclusion-status.partial { background: #fff3d6; color: #8a5a00; }
+.step-body .conclusion-status.pending { background: #fde8e8; color: #a61b1b; }
+.step-body .conclusion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.step-body .conclusion-item { background: #fff; border: 1px solid var(--color-border); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.5; }
+.step-body .conclusion-item .label { color: var(--color-text-secondary); font-size: 0.72rem; }
+.step-body .conclusion-item .value { font-weight: 600; }
+.step-body .conclusion-item .sub { color: var(--color-text-secondary); font-size: 0.74rem; }
+.step-body .conclusion-subtitle { font-weight: 600; font-size: 0.8rem; margin: 10px 0 4px; }
+.step-body .model-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 6px 0 8px; background: #fff; }
+.step-body .model-table th, .step-body .model-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.step-body .model-table th { background: #eef6f0; font-weight: 600; white-space: nowrap; }
+.step-body .model-table tr:last-child td { border-bottom: none; }
+.step-body .model-sub { color: var(--color-text-secondary); font-size: 0.72rem; margin-top: 2px; }
+.model-detail-link { color: var(--color-primary, #2563EB); text-decoration: none; }
+.model-detail-link:hover { text-decoration: underline; }
+.step-body .conclusion-assumptions { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #d97706; border-radius: 5px; background: #fff8eb; font-size: 0.78rem; color: #8a5a00; }
+.step-body .conclusion-assumptions ul { margin: 4px 0 0 18px; padding: 0; }
+.step-body .req-lines { font-size: 0.82rem; line-height: 1.7; }
+.step-body .req-line { padding: 1px 0; }
+.step-body .req-label { color: var(--color-text-secondary); }
+.step-body .req-sep { color: var(--color-border); margin: 0 6px; }
+.step-body details.match-details > summary { cursor: pointer; list-style: none; margin: 0; user-select: none; }
+.step-body details.match-details > summary::-webkit-details-marker { display: none; }
+.step-body details.match-details > summary::before { content: '▸ '; color: var(--color-accent, #006DB9); }
+.step-body details.match-details[open] > summary::before { content: '▾ '; }
+.step-body details.match-details[open] > summary { margin-bottom: 8px; }
+.step-body .match-card { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); margin: 8px 0; padding: 10px 12px; font-size: 0.82rem; }
+.step-body .match-title { font-weight: 600; margin-bottom: 6px; }
+.step-body .match-item { padding: 7px 0; border-bottom: 1px dashed var(--color-border); line-height: 1.55; }
+.step-body .match-item:last-child { border-bottom: none; padding-bottom: 0; }
+.step-body .match-name { font-weight: 600; }
+.step-body .match-meta { color: var(--color-text-secondary); font-size: 0.78rem; }
+.step-body .match-reason { color: var(--color-accent, #006DB9); font-size: 0.78rem; }
+.step-body .match-warn { color: #8a5a00; background: #fff8eb; border-left: 3px solid #d97706; padding: 6px 9px; border-radius: 5px; margin: 6px 0; }
+.step-body .match-ok { color: #1e7e34; background: #eef8f0; border-left: 3px solid #28a745; padding: 6px 9px; border-radius: 5px; margin: 6px 0; }
+.step-body .match-source { color: var(--color-text-secondary); font-size: 0.74rem; margin-top: 4px; }
+.step-body .match-box a { color: var(--color-accent, #006DB9); word-break: break-all; }
+.step-body .perf-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 6px 0; }
+.step-body .perf-table th, .step-body .perf-table td { padding: 5px 6px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.step-body .perf-table th { background: var(--color-bg-secondary); font-weight: 600; }
+.step-body .result-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  html.embed-mode .conv-sidebar { width: 150px; }
+  .conv-sidebar-title { display: none; }
+  .chat-header { padding: 10px 14px; flex-wrap: wrap; }
+  .chat-header .subtitle { display: none; }
+  .chat-messages { padding: 14px 12px 6px; }
+  .msg-bubble { max-width: 88%; }
+  .chat-input-area { padding: 10px 12px 12px; }
+  .step-header { padding: 10px 14px; }
+  .step-body { padding: 12px 14px; }
+}
+</style>
+</head>
+<body>
+<div class="chat-page">
+  <aside class="conv-sidebar" id="convSidebar">
+    <div class="conv-sidebar-head">
+      <span class="conv-sidebar-title">💬 对话列表</span>
+      <button class="conv-new-btn" onclick="resetChat()">＋ 新对话</button>
+    </div>
+    <div class="conv-list" id="convList"></div>
+  </aside>
+
+  <div class="chat-main">
+    <div class="chat-header">
+      <a class="back-link" href="index.html">← 返回工作台</a>
+      <div class="header-main">
+        <h1>🤖 端到端 Agent 流水线 <span class="badge">对话模式</span></h1>
+        <p class="subtitle">描述客户需求或上传文档，自动解析并逐步产出技术建议书 / 服务建议书+报价 / 作战包</p>
+      </div>
+      <div class="header-actions">
+        <span id="authUserBadge" class="auth-badge" style="display:none"></span>
+        <button class="btn btn-outline" id="authLoginBtn" onclick="Auth.showAuthModal()" style="display:none">🔑 登录</button>
+        <button class="btn btn-outline" id="authLogoutBtn" onclick="Auth.logout()" style="display:none">退出</button>
+        <button class="btn btn-outline" onclick="resetChat()">🔄 新对话</button>
+      </div>
+    </div>
+
+    <main class="chat-messages" id="chatMessages"></main>
+
+    <div class="chat-input-area">
+      <div class="chat-input-box">
+        <textarea id="chatInput" rows="1" placeholder="描述客户需求，例如：百信银行需要一套基于昇腾的大模型AI使能服务方案，用于金融风控与智能客服场景…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <div class="input-toolbar">
+          <label class="icon-btn" for="reqFileInput" title="上传需求文档/附件">📎</label>
+          <input type="file" id="reqFileInput" multiple accept=".txt,.md,.markdown,.csv,.json,.log,.yaml,.yml,.docx,.pdf,.xlsx,.pptx" style="display:none" onchange="handleRequirementFiles(this)">
+          <span class="input-hint" id="uploadHint">支持 txt/md/csv/docx/pdf/xlsx/pptx，最多 5 个、单文件 ≤20MB</span>
+          <button class="btn btn-primary" id="sendBtn" onclick="sendMessage()">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = window.location.origin;
+const DEMO_REQUIREMENT = '百信客户需要一套基于昇腾的大模型AI使能服务方案，用于金融风控与智能客服场景。需要部署DeepSeek-R1模型进行推理，使用Ascend 910B NPU，8卡集群，交付周期2周。需要POC验证、环境搭建、模型部署，以及后续的RAG知识库构建。';
+
+const state = {
+  requirement: '',
+  card: null,
+  matching: null,
+  intent: null,
+  proposal: null,
+  service: null,
+  produced: [],
+  stepsDone: { 1: false, 2: false, 3: false, 4: false },
+  busy: false,
+  currentStep: 0,
+  flowId: 0,
+};
+
+function $(id) { return document.getElementById(id); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function getToken() { try { return localStorage.getItem('dl-auth-token'); } catch (e) { return null; } }
+function getCompareIds() { try { return JSON.parse(localStorage.getItem('presales-compare-ids') || '[]'); } catch (e) { return []; } }
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+let activeControllers = new Set();
+
+function cancelledError() {
+  const ce = new Error('已取消');
+  ce.cancelled = true;
+  return ce;
+}
+
+function ensureFlow(flowId) {
+  if (flowId !== state.flowId) throw cancelledError();
+}
+
+function cancelInFlight() {
+  activeControllers.forEach(c => {
+    c._cancelled = true;
+    try { c.abort(); } catch (e) {}
+  });
+  activeControllers.clear();
+}
+
+async function apiPost(url, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const controller = new AbortController();
+  activeControllers.add(controller);
+  const timer = setTimeout(() => controller.abort(), 300000);
+  let resp;
+  try {
+    resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      if (controller._cancelled) throw cancelledError();
+      throw new Error('请求超时，请稍后重试');
+    }
+    throw new Error('服务连接中断（可能服务正在重启），请稍后重试');
+  } finally {
+    clearTimeout(timer);
+    activeControllers.delete(controller);
+  }
+  let data;
+  try {
+    data = await resp.json();
+  } catch (e) {
+    throw new Error('服务返回异常 (HTTP ' + resp.status + ')');
+  }
+  if (!resp.ok) throw new Error(data.error || '请求失败 (HTTP ' + resp.status + ')');
+  return data;
+}
+
+async function downloadAll(files) {
+  if (!files || !files.length) return;
+  try {
+    const resp = await fetch('/admin/api/end2end/download-all', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: files })
+    });
+    if (!resp.ok) {
+      let msg = '打包失败 (HTTP ' + resp.status + ')';
+      try { const d = await resp.json(); if (d && d.error) msg = d.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = 'presales_deliverables.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+  } catch (e) {
+    alert('打包下载失败：' + e.message);
+  }
+}
+
+async function downloadFile(url) {
+  const name = decodeURIComponent((url || '').split('/').pop().split('?')[0]) || 'download';
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      let msg = '下载失败 (HTTP ' + resp.status + ')';
+      try { const d = await resp.json(); if (d && d.error) msg = d.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+  } catch (e) {
+    alert('下载失败：' + e.message);
+  }
+}
+
+/* ---------- 渲染辅助（与演示页保持一致） ---------- */
+
+function safeUrl(url) {
+  try {
+    const u = new URL(String(url || ''), window.location.origin);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+
+function matchLink(url, label) {
+  const u = safeUrl(url);
+  if (!u) return '';
+  return `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label || u)}</a>`;
+}
+
+function modelDetailUrl(name) {
+  return 'index.html?section=browse&model=' + encodeURIComponent(name || '');
+}
+
+function modelLink(name, label) {
+  const text = label || name || '';
+  if (!name) return escapeHtml(text);
+  return `<a class="model-detail-link" href="${escapeHtml(modelDetailUrl(name))}" target="_top" title="查看适配清单详情">${escapeHtml(text)}</a>`;
+}
+
+function renderDeploymentConclusion(conclusion, matching) {
+  if (!conclusion || typeof conclusion !== 'object' || !conclusion.headline) return '';
+  const srFallback = (() => {
+    const sr = matching && matching.scenario_recommendations;
+    if (!sr || typeof sr !== 'object') return '';
+    const req = Array.isArray(sr.requirement) ? sr.requirement.filter(Boolean) : [];
+    if (req.length) return req.join('、');
+    const can = Array.isArray(sr.canonical_scenarios) ? sr.canonical_scenarios.filter(Boolean) : [];
+    return can.join('、');
+  })();
+  const statusText = {
+    ready: '✅ 配置结论已形成',
+    partial: '⚠️ 初步结论（含待确认项）',
+    pending: '⏳ 信息不足，待补充'
+  };
+  let html = '<div class="conclusion-box">';
+  html += '<div class="section-title">🧾 部署结论';
+  if (conclusion.status) {
+    html += `<span class="conclusion-status ${escapeHtml(conclusion.status)}">${escapeHtml(statusText[conclusion.status] || conclusion.status)}</span>`;
+  }
+  html += '</div>';
+  html += `<div class="conclusion-headline">${escapeHtml(conclusion.headline)}</div>`;
+
+  const machine = conclusion.machine;
+  if (machine && typeof machine === 'object') {
+    const cardsPer = machine.cards_per_machine ? machine.cards_per_machine + ' 卡/台' : '';
+    const totalCards = machine.installed_cards ? '共 ' + machine.installed_cards + ' 卡' : '';
+    const memory = machine.memory ? '单卡 ' + machine.memory : '';
+    const machineMeta = [cardsPer, totalCards, memory].filter(Boolean).join(' · ');
+    const machineLabel = machine.machine_count
+      ? `${machine.machine_count} 台 ${machine.name || ''}`
+      : `台数待确认（推荐 ${machine.name || ''}）`;
+    html += '<div class="conclusion-grid">';
+    html += `<div class="conclusion-item"><div class="label">机器配置</div><div class="value">${escapeHtml(machineLabel)}</div>`;
+    if (machineMeta) html += `<div class="sub">${escapeHtml(machineMeta)}</div>`;
+    html += '</div>';
+    const extra = [];
+    if (machine.unit_type) extra.push('形态：' + machine.unit_type);
+    if (machine.config) extra.push('芯片/配置：' + machine.config);
+    if (machine.form_factor) extra.push(machine.form_factor);
+    if (extra.length) {
+      html += `<div class="conclusion-item"><div class="label">机型依据</div><div class="value">${escapeHtml(machine.unit_type || '昇腾硬件')}</div><div class="sub">${escapeHtml(extra.join(' · '))}</div></div>`;
+    }
+    if (machine.count_basis) {
+      html += `<div class="conclusion-item"><div class="label">数量依据</div><div class="value">${escapeHtml(machine.required_cards ? '需求 ' + machine.required_cards + ' 卡' : '—')}</div><div class="sub">${escapeHtml(machine.count_basis)}</div></div>`;
+    }
+    html += '</div>';
+  }
+
+  const models = Array.isArray(conclusion.models) ? conclusion.models : [];
+  if (models.length) {
+    html += `<div class="conclusion-subtitle">部署模型（${models.length} 个）</div>`;
+    html += '<table class="model-table"><thead><tr><th>业务场景</th><th>推荐模型</th><th>部署参考</th></tr></thead><tbody>';
+    models.forEach(m => {
+      const adaptStatus = m.adapt_status || (m.matched ? 'matched' : (m.requested_as ? 'unmatched' : 'recommended'));
+      let adaptLabel = '场景推荐';
+      if (adaptStatus === 'matched') adaptLabel = '✅ 已适配';
+      else if (adaptStatus === 'unmatched') adaptLabel = '❌ 未适配';
+      const knownName = (adaptStatus === 'recommended' && !m.requested_as) ? '未指定模型' : (m.name || '');
+      const reqModel = m.requested_as || (knownName !== '未指定模型' ? knownName : '');
+
+      // 业务场景：匹配的业务场景 + 模型角色 + 需求模型 + 适配状态/参数/框架
+      const defaultSceneByRole = {
+        '主推理模型': '智能问答/通用对话',
+        '推理模型': '推理',
+        '向量化模型': '知识库/RAG',
+        '重排模型': '知识库/RAG',
+        '代码模型': '代码辅助',
+        '文档/OCR模型': '文档处理',
+        '多模态模型': '多模态',
+        '语音模型': '语音',
+      };
+      const businessScene = (m.scenario || '').trim() || srFallback || defaultSceneByRole[m.role] || '通用对话';
+      let scenarioCell = `<strong>${escapeHtml(businessScene)}</strong>`;
+      if (m.role) scenarioCell += `<div class="model-sub">模型角色：${escapeHtml(m.role)}</div>`;
+      scenarioCell += `<div class="model-sub">${reqModel ? '需求模型：' + escapeHtml(reqModel) : '需求未指定模型，按场景推荐'}</div>`;
+      const meta = [adaptLabel];
+      if (m.parameters) meta.push('参数量 ' + m.parameters);
+      if (m.framework) meta.push(m.framework);
+      scenarioCell += `<div class="model-sub">${escapeHtml(meta.join(' · '))}</div>`;
+
+      // 推荐模型 / 部署参考
+      let recCell = '—';
+      let refCell = '—';
+      if (Array.isArray(m.recommended_model_details) && m.recommended_model_details.length) {
+        recCell = m.recommended_model_details.map(r => {
+          const roleTxt = r.role ? ` <span class="model-sub">${escapeHtml(r.role)}</span>` : '';
+          return `<div>${modelLink(r.name || '', r.name || '')}${roleTxt}</div>`;
+        }).join('');
+        refCell = m.recommended_model_details.map(r => {
+          const doc = r.doc_url
+            ? matchLink(r.doc_url, '📄 ' + (r.name || '') + ' 部署文档')
+            : '<span style="color:var(--color-text-secondary);">暂无部署文档</span>';
+          const br = r.brief ? `<div class="model-sub">${escapeHtml(r.brief)}</div>` : '';
+          return `<div>${doc}${br}</div>`;
+        }).join('');
+      } else if (Array.isArray(m.recommended_models) && m.recommended_models.length) {
+        recCell = m.recommended_models.map(n => modelLink(n, n)).join('、');
+        refCell = m.doc_url ? matchLink(m.doc_url, '📄 部署文档') : '暂无部署文档';
+        if (m.brief) refCell += `<div class="match-reason">${escapeHtml(m.brief)}</div>`;
+      } else if (adaptStatus === 'unmatched') {
+        recCell = '暂无匹配推荐，建议补充业务场景或安排适配评估';
+        refCell = m.doc_url ? matchLink(m.doc_url, '📄 部署文档') : '暂无部署文档';
+      } else {
+        recCell = modelLink(m.name || '', m.name || '—');
+        refCell = m.doc_url
+          ? matchLink(m.doc_url, '📄 部署文档')
+          : '<span style="color:var(--color-text-secondary);">暂无部署文档</span>';
+        if (m.brief) refCell += `<div class="match-reason">${escapeHtml(m.brief)}</div>`;
+      }
+
+      html += '<tr>';
+      html += `<td>${scenarioCell}</td>`;
+      html += `<td>${recCell}</td>`;
+      html += `<td>${refCell}</td>`;
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  if (Array.isArray(conclusion.assumptions) && conclusion.assumptions.length) {
+    html += '<div class="conclusion-assumptions">⚠️ 前提与待确认：<ul>';
+    conclusion.assumptions.forEach(a => { html += `<li>${escapeHtml(a)}</li>`; });
+    html += '</ul></div>';
+  }
+  if (conclusion.note) html += `<div class="match-source">${escapeHtml(conclusion.note)}</div>`;
+  html += '</div>';
+  return html;
+}
+
+function renderRequirementMatching(matching) {
+  if (!matching || typeof matching !== 'object' || !Object.keys(matching).length) return '';
+  let html = '<details class="match-box match-details"><summary class="section-title">🔎 匹配与推荐明细（点击展开）</summary>';
+
+  const hw = matching.hardware_matches || {};
+  html += '<div class="match-card"><div class="match-title">🖥️ 硬件推荐（全球AI硬件 → 昇腾硬件）</div>';
+  if (!hw.requested) {
+    html += `<div class="match-meta">${escapeHtml(hw.note || '需求未提及硬件要求，未触发硬件推荐')}</div>`;
+  } else if (Array.isArray(hw.candidates) && hw.candidates.length) {
+    hw.candidates.forEach(c => {
+      html += '<div class="match-item">';
+      html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+      const meta = [];
+      if (c.category) meta.push(c.category);
+      if (c.config) meta.push(c.config);
+      if (c.memory) meta.push('显存 ' + c.memory);
+      if (c.fp16) meta.push('FP16 ' + c.fp16);
+      if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+      if (Array.isArray(c.reasons) && c.reasons.length) {
+        html += `<div class="match-reason">匹配依据：${escapeHtml(c.reasons.join('；'))}</div>`;
+      }
+      const link = c.doc_url ? ' · ' + matchLink(c.doc_url, '官方参数') : '';
+      html += `<div class="match-source">来源：${escapeHtml(c.source || '')}${link}</div>`;
+      html += '</div>';
+    });
+    if (hw.note) html += `<div class="match-source">${escapeHtml(hw.note)}</div>`;
+  } else {
+    html += `<div class="match-warn">${escapeHtml(hw.note || '未匹配到满足条件的昇腾硬件')}</div>`;
+  }
+  html += '</div>';
+
+  const mm = matching.model_matches || {};
+  html += '<div class="match-card"><div class="match-title">🧠 模型匹配（昇腾模型适配清单）</div>';
+  if (!mm.requested) {
+    html += `<div class="match-meta">${escapeHtml(mm.note || '需求未提及模型要求，未触发模型匹配')}</div>`;
+  } else {
+    const cands = Array.isArray(mm.candidates) ? mm.candidates : [];
+    if (cands.length) {
+      cands.forEach(c => {
+        html += '<div class="match-item">';
+        html += `<div class="match-name">${modelLink(c.name || '', c.name || '')}</div>`;
+        const meta = [];
+        if (c.developer) meta.push(c.developer);
+        if (c.category) meta.push(c.category);
+        if (c.parameters) meta.push('参数量 ' + c.parameters);
+        if (c.framework) meta.push(c.framework);
+        if (c.support_level) meta.push(c.support_level);
+        if (c.cann_version) meta.push('CANN ' + c.cann_version);
+        if (c.recommended_hardware) meta.push('推荐硬件 ' + c.recommended_hardware);
+        if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+        if (Array.isArray(c.reasons) && c.reasons.length) {
+          html += `<div class="match-reason">匹配依据：${escapeHtml(c.reasons.join('；'))}</div>`;
+        }
+        const link = c.doc_url ? ' · ' + matchLink(c.doc_url, '适配文档') : '';
+        html += `<div class="match-source">来源：${escapeHtml(c.source || 'data/models.json')}${link}</div>`;
+        html += '</div>';
+      });
+    }
+    if (Array.isArray(mm.unmatched) && mm.unmatched.length) {
+      html += `<div class="match-warn">未在适配清单命中：${escapeHtml(mm.unmatched.join('、'))}，建议确认型号或安排迁移适配评估</div>`;
+    }
+    if (mm.note) html += `<div class="match-source">${escapeHtml(mm.note)}</div>`;
+  }
+  html += '</div>';
+
+  const pm = matching.platform_matches || {};
+  html += '<div class="match-card"><div class="match-title">🧱 平台匹配（公开权威来源）</div>';
+  if (!pm.requested) {
+    html += `<div class="match-meta">${escapeHtml(pm.note || '需求未提及平台要求，未触发平台匹配')}</div>`;
+  } else {
+    const matches = Array.isArray(pm.matches) ? pm.matches : [];
+    if (matches.length) {
+      matches.forEach(c => {
+        html += '<div class="match-item">';
+        html += `<div class="match-name">${escapeHtml(c.name || '')}</div>`;
+        const meta = [];
+        if (c.category) meta.push(c.category);
+        if (Array.isArray(c.capabilities) && c.capabilities.length) meta.push(c.capabilities.join('、'));
+        if (meta.length) html += `<div class="match-meta">${escapeHtml(meta.join(' · '))}</div>`;
+        const link = c.official_url ? matchLink(c.official_url, c.official_url) : '';
+        if (link) html += `<div class="match-source">权威来源：${escapeHtml(c.authoritative_source || '')} · ${link}</div>`;
+        else if (c.authoritative_source) html += `<div class="match-source">权威来源：${escapeHtml(c.authoritative_source)}</div>`;
+        if (c.ascend_note) html += `<div class="match-reason">${escapeHtml(c.ascend_note)}</div>`;
+        if (c.evidence) html += `<div class="match-meta">${escapeHtml(c.evidence)}</div>`;
+        html += '</div>';
+      });
+    }
+    if (Array.isArray(pm.unmatched) && pm.unmatched.length) {
+      html += `<div class="match-warn">未匹配平台：${escapeHtml(pm.unmatched.join('、'))}，当前环境无法在线复核，建议人工在厂商官网确认</div>`;
+    }
+    if (pm.note) html += `<div class="match-source">${escapeHtml(pm.note)}</div>`;
+  }
+  html += '</div>';
+
+  const pd = matching.performance_data || {};
+  html += '<div class="match-card"><div class="match-title">📈 性能数据库查询</div>';
+  if (!pd.requested) {
+    html += `<div class="match-meta">${escapeHtml(pd.note || '需求未提及业务/性能要求，未触发性能查询')}</div>`;
+  } else {
+    const records = Array.isArray(pd.records) ? pd.records : [];
+    if (records.length) {
+      html += '<table class="perf-table"><tr><th>模型</th><th>硬件/产品</th><th>场景</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>输出吞吐</th><th>QPS</th><th>卡数</th></tr>';
+      records.forEach(r => {
+        const fmt = v => (v === null || v === undefined || v === '') ? '—' : escapeHtml(v);
+        html += `<tr><td>${fmt(r.model)}</td><td>${fmt(r.hardware || r.product)}</td><td>${fmt(r.scenario)}</td><td>${fmt(r.ttft_ms)}</td><td>${fmt(r.tpot_ms)}</td><td>${fmt(r.per_card_output_tps || r.output_tps)}</td><td>${fmt(r.qps)}</td><td>${fmt(r.total_cards)}</td></tr>`;
+      });
+      html += '</table>';
+    }
+    if (pd.simulation_suggested || matching.simulation_suggested) {
+      const sim = pd.simulation || {};
+      html += `<div class="match-warn">⚠️ ${escapeHtml(sim.reason || pd.note || '性能数据库无对应数据')}`;
+      if (Array.isArray(sim.tools) && sim.tools.length) html += `<br>建议仿真工具：${escapeHtml(sim.tools.join('、'))}`;
+      if (sim.next_step) html += `<br>${escapeHtml(sim.next_step)}`;
+      html += '</div>';
+    } else if (!records.length) {
+      html += `<div class="match-warn">${escapeHtml(pd.note || '未检索到匹配的性能记录')}</div>`;
+    }
+    if (pd.note && (records.length || !pd.simulation_suggested)) html += `<div class="match-source">${escapeHtml(pd.note)}</div>`;
+    const srcMeta = [];
+    if (pd.source) srcMeta.push('来源：' + pd.source);
+    if (pd.updated_at) srcMeta.push('数据更新：' + pd.updated_at);
+    if (srcMeta.length) html += `<div class="match-source">${escapeHtml(srcMeta.join(' · '))}</div>`;
+  }
+  html += '</div>';
+
+  html += '</details>';
+  return html;
+}
+
+function renderScenarioRecommendations(sr) {
+  if (!sr || typeof sr !== 'object') return '';
+  const recs = Array.isArray(sr.recommendations) ? sr.recommendations : [];
+  if (!sr.requested && !recs.length) return '';
+  let html = '<div class="scenario-rec-box">';
+  html += '<div class="section-title">🎯 推荐模型（业务场景 + 昇腾模型适配清单）</div>';
+  if (Array.isArray(sr.canonical_scenarios) && sr.canonical_scenarios.length) {
+    html += `<div class="match-meta">识别场景：${escapeHtml(sr.canonical_scenarios.join('、'))}</div>`;
+  }
+  if (recs.length) {
+    html += '<table class="model-table"><thead><tr><th>模型角色</th><th>推荐模型</th><th>适配状态</th><th>推荐依据</th></tr></thead><tbody>';
+    recs.forEach(r => {
+      const meta = [];
+      if (r.developer) meta.push(r.developer);
+      if (r.parameters) meta.push('参数量 ' + r.parameters);
+      if (r.framework) meta.push(r.framework);
+      if (r.recommended_hardware) meta.push('推荐硬件 ' + r.recommended_hardware);
+      const reasons = Array.isArray(r.reasons) ? r.reasons.join('；') : '';
+      html += '<tr>';
+      const recName = modelLink(r.name || '', r.name || '');
+      const recDoc = r.doc_url ? ' ' + matchLink(r.doc_url, '📄 文档') : '';
+      html += `<td>${escapeHtml(r.role || '—')}</td>`;
+      html += `<td><strong>${recName}</strong>${recDoc}${meta.length ? `<div class="model-sub">${escapeHtml(meta.join(' · '))}</div>` : ''}</td>`;
+      html += `<td>${escapeHtml(r.support_level || '—')}</td>`;
+      html += `<td><div class="match-reason">${escapeHtml(reasons || '—')}</div></td>`;
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  } else {
+    html += `<div class="match-warn">${escapeHtml(sr.note || '未在昇腾模型适配清单中找到与场景匹配的模型')}</div>`;
+  }
+  if (sr.note && recs.length) {
+    html += `<div class="match-source">${escapeHtml(sr.note)}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function buildStep1Body(card, matching, intent) {
+  const reqs = card.requirements || {};
+  const missingSlots = intent.missing_slots || [];
+  const projectName = card.project_name || (card.project || {}).name || reqs.project_name || '待确认';
+  const customerName = card.customer_name || (card.project || {}).customer_name || reqs.customer_name || '待确认';
+  const listText = (v) => {
+    if (Array.isArray(v)) return v.length ? v.join('、') : '待确认';
+    return v ? String(v) : '待确认';
+  };
+  const clipText = (v, n) => {
+    const s = String(v || '');
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  };
+  const perfLabels = { qps: 'QPS', concurrency: '并发', input_len: '输入长度', output_len: '输出长度', ttft_ms: 'TTFT(ms)', throughput: '吞吐' };
+  const perfObj = reqs.performance || {};
+  const perfKeys = Object.keys(perfObj).filter(k => perfObj[k] !== null && perfObj[k] !== '' && perfObj[k] !== undefined);
+  const perfText = perfKeys.length ? perfKeys.map(k => (perfLabels[k] || k) + '：' + perfObj[k]).join('，') : '待确认';
+  const serviceText = (card.service_types || []).join('、') || '待确认';
+  const deliveryText = reqs.delivery || card.time_window || '待确认';
+  const businessFull = listText(reqs.business);
+  const businessText = clipText(businessFull, 80);
+
+  let s1Html = '<div class="decomp-box"><div class="section-title">🧩 需求拆解</div><div class="req-lines">';
+  s1Html += `<div class="req-line"><span class="req-label">项目名：</span>${escapeHtml(projectName)}<span class="req-sep">｜</span><span class="req-label">客户名：</span>${escapeHtml(customerName)}<span class="req-sep">｜</span><span class="req-label">行业：</span>${escapeHtml(card.industry || '待确认')}<span class="req-sep">｜</span><span class="req-label">服务类型：</span>${escapeHtml(serviceText)}</div>`;
+  s1Html += `<div class="req-line"><span class="req-label">模型要求：</span>${escapeHtml(listText(reqs.model))}<span class="req-sep">｜</span><span class="req-label">平台要求：</span>${escapeHtml(listText(reqs.platform))}</div>`;
+  s1Html += `<div class="req-line"><span class="req-label">硬件要求：</span>${escapeHtml(listText(reqs.hardware))}</div>`;
+  s1Html += `<div class="req-line"><span class="req-label">场景要求：</span>${escapeHtml(listText(reqs.scenario))}<span class="req-sep">｜</span><span class="req-label">交付周期：</span>${escapeHtml(deliveryText)}</div>`;
+  s1Html += `<div class="req-line"><span class="req-label">业务要求：</span><span title="${escapeHtml(businessFull)}">${escapeHtml(businessText)}</span></div>`;
+  s1Html += `<div class="req-line"><span class="req-label">性能要求：</span>${escapeHtml(perfText)}</div>`;
+  s1Html += '</div></div>';
+  if (intent.primary) {
+    const conf = typeof intent.confidence === 'number' ? Math.round(intent.confidence * 100) + '%' : '—';
+    s1Html += '<div class="intent-box"><div><strong>识别意图：</strong>';
+    s1Html += `<span class="intent-tag">${escapeHtml(intent.primary)}</span>`;
+    (intent.secondary || []).forEach(x => { s1Html += `<span class="intent-tag secondary">${escapeHtml(x)}</span>`; });
+    s1Html += ` <span style="color:var(--color-text-secondary);">置信度 ${conf}${intent.stage ? ' · 阶段：' + escapeHtml(intent.stage) : ''}</span></div>`;
+    if (intent.next_action) s1Html += `<div><strong>建议下一步：</strong>${escapeHtml(intent.next_action)}</div>`;
+    s1Html += '</div>';
+  }
+  if (missingSlots.length) {
+    s1Html += `<div class="clarify-box">⚠️ 建议补充：${escapeHtml(missingSlots.join('、'))}${intent.needs_clarification ? '（信息不足，建议先确认后再生成方案）' : ''}</div>`;
+  }
+  s1Html += `<p><strong>需求摘要：</strong>${escapeHtml(card.summary || '')}</p>`;
+  if (card.summary_detail) {
+    s1Html += `<p class="summary-detail">${escapeHtml(card.summary_detail)}</p>`;
+  }
+  s1Html += renderDeploymentConclusion(card.deployment_conclusion || matching.deployment_conclusion, matching);
+  s1Html += renderScenarioRecommendations(matching.scenario_recommendations);
+  s1Html += renderRequirementMatching(matching);
+  return s1Html;
+}
+
+/* ---------- 对话 DOM ---------- */
+
+function scrollToBottom() {
+  const box = $('chatMessages');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function addMessage(role, html, opts) {
+  opts = opts || {};
+  const box = $('chatMessages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = role === 'user' ? '🧑' : '🤖';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble' + (opts.card ? ' card-bubble' : '');
+  bubble.innerHTML = html;
+  if (role === 'user') {
+    wrap.appendChild(bubble);
+    wrap.appendChild(avatar);
+  } else {
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+  }
+  box.appendChild(wrap);
+  scrollToBottom();
+  return wrap;
+}
+
+function addUserMessage(text) { return addMessage('user', escapeHtml(text)); }
+function addAssistantMessage(html, opts) { return addMessage('assistant', html, opts); }
+
+function addTyping(text) {
+  return addMessage('assistant', '<div class="typing"><span class="typing-dots"><i></i><i></i><i></i></span><span>' + escapeHtml(text || '处理中...') + '</span></div>');
+}
+
+function stepCardHtml(num, title, bodyHtml, badge) {
+  return `<div class="step-card always-open done">
+    <div class="step-header">
+      <span class="step-num ok">${num}</span>
+      <span class="step-title">${escapeHtml(title)}</span>
+      <span class="step-status-badge ok">${escapeHtml(badge || '完成')}</span>
+    </div>
+    <div class="step-body">${bodyHtml}</div>
+  </div>`;
+}
+
+function downloadBtn(path, label, cls) {
+  if (!path) return '';
+  return `<button class="btn ${cls || 'btn-success'}" data-download="${escapeHtml(path)}">${escapeHtml(label)}</button>`;
+}
+
+function pushProduced(paths) {
+  (paths || []).forEach(p => { if (p && state.produced.indexOf(p) < 0) state.produced.push(p); });
+}
+
+function quickActionsHtml() {
+  const parts = [];
+  if (state.card) {
+    const allDone = state.stepsDone[2] && state.stepsDone[3] && state.stepsDone[4];
+    if (!allDone) parts.push('<button class="chip-btn primary" data-action="continue">🚀 继续生成全套方案</button>');
+    if (!state.stepsDone[2]) parts.push('<button class="chip-btn" data-action="step2">📄 技术建议书</button>');
+    if (!state.stepsDone[3]) parts.push('<button class="chip-btn" data-action="step3">📊 服务建议书+报价</button>');
+    if (!state.stepsDone[4]) parts.push('<button class="chip-btn" data-action="step4">🎒 作战包</button>');
+  } else {
+    parts.push('<button class="chip-btn" data-action="demo">✨ 填入演示案例</button>');
+  }
+  parts.push('<button class="chip-btn" data-action="focus">✍️ 补充需求信息</button>');
+  return '<div class="quick-actions">' + parts.join('') + '</div>';
+}
+
+function addWelcome() {
+  const html = `<div class="welcome">
+    <p>👋 你好！我是<b>端到端售前 Agent</b>。直接告诉我客户需求（行业、场景、模型、硬件、交付周期等），或点击输入框左下角 📎 上传需求文档，我会陪你一步步完成：</p>
+    <ol class="welcome-steps">
+      <li>需求接入 → 自动解析（硬件 / 模型 / 场景 / 平台 / 性能数据匹配）</li>
+      <li>自动生成技术建议书（Word / PPT）</li>
+      <li>自动生成服务建议书 + 报价单（Word / Excel）</li>
+      <li>作战包自动打包</li>
+    </ol>
+    <p class="chat-hint">解析后我会先和你确认需求卡片；你可以随时补充或修改需求，我会合并后重新解析，也可以按指令单独生成某一步交付物。</p>
+  </div>` + quickActionsHtml();
+  addAssistantMessage(html);
+}
+
+function setBusy(b) {
+  state.busy = !!b;
+  const btn = $('sendBtn');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = b ? '发送（中止并调整）' : '发送';
+    btn.title = b ? '当前正在执行：输入补充信息后点击发送，将中止当前步骤并应用调整' : '';
+  }
+  if (!state.busy) persistConversation();
+}
+
+/* ---------- 对话列表（多会话） ---------- */
+const CONV_STORE_KEY = 'presales-e2e-convs-v1';
+let convStore = { activeId: null, items: [] };
+
+function emptyState() {
+  return {
+    requirement: '',
+    card: null,
+    matching: null,
+    intent: null,
+    proposal: null,
+    service: null,
+    produced: [],
+    stepsDone: { 1: false, 2: false, 3: false, 4: false },
+    currentStep: 0,
+  };
+}
+
+function applyConvState(st) {
+  st = st || {};
+  state.requirement = st.requirement || '';
+  state.card = st.card || null;
+  state.matching = st.matching || null;
+  state.intent = st.intent || null;
+  state.proposal = st.proposal || null;
+  state.service = st.service || null;
+  state.produced = Array.isArray(st.produced) ? st.produced.slice() : [];
+  state.stepsDone = Object.assign({ 1: false, 2: false, 3: false, 4: false }, st.stepsDone || {});
+  state.currentStep = 0;
+}
+
+function loadConvStore() {
+  try {
+    const raw = localStorage.getItem(CONV_STORE_KEY);
+    const data = raw ? JSON.parse(raw) : null;
+    if (data && Array.isArray(data.items)) {
+      convStore = {
+        activeId: data.activeId || null,
+        items: data.items.filter(c => c && c.id),
+      };
+    }
+  } catch (e) {
+    convStore = { activeId: null, items: [] };
+  }
+}
+
+function saveConvStore() {
+  try {
+    localStorage.setItem(CONV_STORE_KEY, JSON.stringify(convStore));
+    return;
+  } catch (e) {
+    // 存储空间不足时，仅保留最近的 8 条对话后重试
+    while (convStore.items.length > 8) {
+      const oldest = convStore.items.slice().sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))[0];
+      if (!oldest || oldest.id === convStore.activeId) break;
+      convStore.items = convStore.items.filter(c => c.id !== oldest.id);
+    }
+    try { localStorage.setItem(CONV_STORE_KEY, JSON.stringify(convStore)); } catch (e2) {}
+  }
+}
+
+function getActiveConv() {
+  return convStore.items.find(c => c.id === convStore.activeId) || null;
+}
+
+function newConvId() {
+  return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function createBlankConversation() {
+  const id = newConvId();
+  convStore.items.push({ id: id, title: '新对话', updatedAt: Date.now(), messagesHtml: '', state: emptyState() });
+  while (convStore.items.length > 30) {
+    const oldest = convStore.items.slice().sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))[0];
+    if (!oldest || oldest.id === id) break;
+    convStore.items = convStore.items.filter(c => c.id !== oldest.id);
+  }
+  convStore.activeId = id;
+  applyConvState(emptyState());
+  return id;
+}
+
+function formatConvTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const pad = n => (n < 10 ? '0' + n : '' + n);
+  const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  if (d.toDateString() === now.toDateString()) return hm;
+  return (d.getMonth() + 1) + '-' + d.getDate() + ' ' + hm;
+}
+
+function renderConvList() {
+  const list = $('convList');
+  if (!list) return;
+  const items = convStore.items.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (!items.length) {
+    list.innerHTML = '<div class="conv-empty">暂无对话</div>';
+    return;
+  }
+  list.innerHTML = items.map(c => {
+    const active = c.id === convStore.activeId;
+    const title = escapeHtml(c.title || '新对话');
+    const time = escapeHtml(formatConvTime(c.updatedAt));
+    return `<div class="conv-item${active ? ' active' : ''}" data-active="${active ? '1' : '0'}">` +
+      `<button class="conv-item-main" data-conv-id="${escapeHtml(c.id)}" title="${title}" aria-current="${active ? 'true' : 'false'}">` +
+      `<span class="conv-title">${title}</span><span class="conv-time">${time}</span></button>` +
+      `<button class="conv-del" data-conv-del="${escapeHtml(c.id)}" title="删除对话">×</button></div>`;
+  }).join('');
+}
+
+function persistConversation(touchUpdatedAt) {
+  const conv = getActiveConv();
+  if (!conv) return;
+  const box = $('chatMessages');
+  conv.messagesHtml = box ? box.innerHTML : '';
+  conv.state = {
+    requirement: state.requirement,
+    card: state.card,
+    matching: state.matching,
+    intent: state.intent,
+    proposal: state.proposal,
+    service: state.service,
+    produced: state.produced.slice(),
+    stepsDone: Object.assign({}, state.stepsDone),
+  };
+  if ((!conv.title || conv.title === '新对话') && state.requirement) {
+    conv.title = state.requirement.split('\n')[0].trim().slice(0, 24) || '新对话';
+  }
+  // 仅在对话内容有新进展时刷新排序时间；切换会话不更新时间，避免列表顺序跳动
+  if (touchUpdatedAt !== false) conv.updatedAt = Date.now();
+  saveConvStore();
+  renderConvList();
+}
+
+function resetChatInputUI() {
+  const hint = $('uploadHint');
+  if (hint) {
+    hint.textContent = '支持 txt/md/csv/docx/pdf/xlsx/pptx，最多 5 个、单文件 ≤20MB';
+    hint.style.color = '';
+  }
+  const ta = $('chatInput');
+  if (ta) {
+    ta.value = '';
+    ta.placeholder = '描述客户需求，例如：百信银行需要一套基于昇腾的大模型AI使能服务方案，用于金融风控与智能客服场景…（Enter 发送，Shift+Enter 换行）';
+    autoGrow();
+  }
+}
+
+function resetChat() {
+  if (state.busy) {
+    // 正在执行流水线时点击“新建对话”：中止当前请求并直接新建，避免新建立即被吞掉
+    cancelInFlight();
+    state.flowId++;
+    state.busy = false;
+    const btn = $('sendBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '发送';
+      btn.title = '';
+    }
+  } else {
+    persistConversation(false);
+  }
+  createBlankConversation();
+  const box = $('chatMessages');
+  if (box) box.innerHTML = '';
+  resetChatInputUI();
+  addWelcome();
+  persistConversation();
+}
+
+function switchConversation(id) {
+  if (state.busy || !id || id === convStore.activeId) return;
+  persistConversation(false);
+  const target = convStore.items.find(c => c.id === id);
+  if (!target) return;
+  convStore.activeId = id;
+  applyConvState(target.state);
+  const box = $('chatMessages');
+  if (box) box.innerHTML = '';
+  if (target.messagesHtml) {
+    box.innerHTML = target.messagesHtml;
+  } else {
+    addWelcome();
+  }
+  resetChatInputUI();
+  renderConvList();
+  scrollToBottom();
+  persistConversation(false);
+}
+
+function deleteConversation(id) {
+  if (state.busy || !id) return;
+  const idx = convStore.items.findIndex(c => c.id === id);
+  if (idx < 0) return;
+  const deletingActive = convStore.activeId === id;
+  convStore.items.splice(idx, 1);
+  if (deletingActive) {
+    if (convStore.items.length) {
+      const next = convStore.items.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      convStore.activeId = next.id;
+      applyConvState(next.state);
+      const box = $('chatMessages');
+      if (box) box.innerHTML = next.messagesHtml || '';
+      if (!next.messagesHtml) addWelcome();
+      resetChatInputUI();
+      scrollToBottom();
+    } else {
+      createBlankConversation();
+      const box = $('chatMessages');
+      if (box) box.innerHTML = '';
+      resetChatInputUI();
+      addWelcome();
+    }
+  }
+  persistConversation(false);
+}
+
+function initConversations() {
+  loadConvStore();
+  if (!convStore.items.length) {
+    createBlankConversation();
+    addWelcome();
+    persistConversation();
+    return;
+  }
+  let active = convStore.items.find(c => c.id === convStore.activeId);
+  if (!active) {
+    active = convStore.items.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    convStore.activeId = active.id;
+  }
+  applyConvState(active.state);
+  const box = $('chatMessages');
+  if (box) box.innerHTML = active.messagesHtml || '';
+  if (!active.messagesHtml) addWelcome();
+  renderConvList();
+  scrollToBottom();
+  saveConvStore();
+}
+
+function autoGrow() {
+  const ta = $('chatInput');
+  if (!ta) return;
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 180) + 'px';
+}
+
+function focusInput() {
+  const ta = $('chatInput');
+  if (!ta) return;
+  ta.placeholder = '直接输入补充信息，例如：硬件用 Ascend 910B、8 卡集群，交付周期 2 周…';
+  ta.focus();
+}
+
+function fillDemoCase() {
+  const ta = $('chatInput');
+  if (!ta) return;
+  ta.value = DEMO_REQUIREMENT;
+  autoGrow();
+  ta.focus();
+  const hint = $('uploadHint');
+  if (hint) {
+    hint.textContent = '已填入演示案例，点击「发送」开始';
+    hint.style.color = 'var(--color-accent, #006DB9)';
+  }
+}
+
+/* ---------- 文件上传 ---------- */
+
+async function handleRequirementFiles(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const hint = $('uploadHint');
+  hint.textContent = '⏳ 正在解析 ' + files.length + ' 个附件...';
+  hint.style.color = '';
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  const headers = {};
+  const token = getToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  try {
+    const resp = await fetch('/admin/api/end2end/parse-requirement-file', { method: 'POST', headers, body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || ('请求失败 (HTTP ' + resp.status + ')'));
+    const ta = $('chatInput');
+    const cur = (ta.value || '').trim();
+    ta.value = (cur ? cur + '\n\n' : '') + data.text;
+    autoGrow();
+    ta.scrollTop = ta.scrollHeight;
+    const okNames = (data.files || []).map(f => f.filename + '（' + f.chars + '字）').join('、');
+    let msg = '✅ 已解析并并入输入框：' + okNames + '（可编辑后发送）';
+    if (data.errors && data.errors.length) {
+      msg += '；⚠️ ' + data.errors.map(e => e.filename + '：' + e.error).join('；');
+    }
+    hint.textContent = msg;
+    hint.style.color = '#28a745';
+    ta.focus();
+  } catch (e) {
+    const msg = (e && e.message === 'Failed to fetch')
+      ? '服务连接中断（可能服务正在重启），请稍后重试'
+      : ((e && e.message) || '未知错误');
+    hint.textContent = '❌ 附件解析失败：' + msg;
+    hint.style.color = '#dc3545';
+  } finally {
+    input.value = '';
+  }
+}
+
+/* ---------- 对话路由 ---------- */
+
+async function sendMessage() {
+  const ta = $('chatInput');
+  const text = (ta.value || '').trim();
+  if (!text) return;
+  if (state.busy) {
+    // 执行中输入补充信息：中止当前请求/步骤，立即按新信息调整
+    cancelInFlight();
+    state.flowId++;
+    state.busy = false;
+    setBusy(false);
+    document.querySelectorAll('#chatMessages .typing').forEach(el => {
+      const msg = el.closest('.msg');
+      if (msg) msg.remove(); else el.remove();
+    });
+    addAssistantMessage('<p>⏹️ 已中止当前执行，正在应用你的补充信息…</p>');
+  }
+  ta.value = '';
+  autoGrow();
+  addUserMessage(text);
+  await routeMessage(text);
+}
+
+async function routeMessage(text) {
+  const t = text.trim();
+  if (/^(新对话|清空|重新开始|重置)$/.test(t)) {
+    resetChat();
+    return;
+  }
+  if (!state.card) {
+    if (/^(继续|继续生成|继续执行|一键|生成方案|执行|全套)$/.test(t) && !state.requirement) {
+      addAssistantMessage('<p>请先告诉我客户需求，我再开始解析与生成。</p>' + quickActionsHtml());
+      return;
+    }
+    if (state.requirement) {
+      state.requirement = state.requirement + '\n' + t;
+      addAssistantMessage('<p>已将补充信息合并到需求中，重新解析。</p>');
+    } else {
+      state.requirement = t;
+    }
+    await analyzeAndReply();
+    return;
+  }
+  // 已有需求卡片：识别指令
+  const wantAll = /(全套|全部|一键|整套)/.test(t) || /^(继续|继续生成|继续执行|开始生成|生成方案|执行)$/.test(t);
+  if (wantAll) {
+    await continuePipeline();
+    return;
+  }
+  const wantsQuote = /(报价|服务建议书)/.test(t);
+  const wantsProposal = /(技术建议书|技术方案|建议书)/.test(t) && !wantsQuote;
+  const wantsPack = /作战包/.test(t);
+  if (wantsProposal) { await runStep('proposal'); return; }
+  if (wantsQuote) { await runStep('quote'); return; }
+  if (wantsPack) { await runStep('battlepack'); return; }
+
+  // 默认：补充/修改需求，合并后重新解析
+  state.requirement = state.requirement + '\n' + t;
+  addAssistantMessage('<p>收到补充信息，我会把新内容合并到需求中并重新解析。</p>');
+  await analyzeAndReply();
+}
+
+/* ---------- 流水线执行 ---------- */
+
+async function analyzeAndReply() {
+  const flowId = state.flowId;
+  setBusy(true);
+  const typing = addTyping('正在解析客户需求，匹配硬件 / 模型 / 场景 / 平台 / 性能数据...');
+  try {
+    const s1 = await apiPost('/admin/api/end2end/analyze-requirement', { requirement: state.requirement });
+    ensureFlow(flowId);
+    typing.remove();
+    const card = s1.card || {};
+    if (!card.requirements && s1.requirements) card.requirements = s1.requirements;
+    const matching = card.matching || s1.matching || {};
+    const intent = card.intent || {};
+    state.card = card;
+    state.matching = matching;
+    state.intent = intent;
+    state.proposal = null;
+    state.service = null;
+    state.produced = [];
+    state.stepsDone = { 1: true, 2: false, 3: false, 4: false };
+
+    const s1Html = buildStep1Body(card, matching, intent);
+    const missingSlots = intent.missing_slots || [];
+    let footer = '';
+    if (missingSlots.length) {
+      footer += `<p class="chat-hint">💡 建议补充：<b>${escapeHtml(missingSlots.join('、'))}</b>。可以直接在下方输入补充内容，我会合并后重新解析；也可以点「继续生成全套方案」按现有信息生成。</p>`;
+    } else {
+      footer += '<p class="chat-hint">✅ 需求解析完成。点击下方按钮继续生成全套交付物，或直接输入补充内容让我重新解析。</p>';
+    }
+    footer += quickActionsHtml();
+    addAssistantMessage(stepCardHtml(1, '需求接入 → 自动解析', s1Html) + footer, { card: true });
+  } catch (e) {
+    if (e && e.cancelled) { typing.remove(); return; }
+    typing.remove();
+    addAssistantMessage(`<p style="color:#dc3545;">❌ 需求解析失败：${escapeHtml(e.message)}</p>`);
+  } finally {
+    if (flowId === state.flowId) setBusy(false);
+  }
+}
+
+async function _step2(flowId) {
+  if (flowId == null) flowId = state.flowId;
+  const typing = addTyping('步骤2：正在生成技术建议书（Word + PPT）...');
+  try {
+    const s2 = await apiPost('/admin/api/end2end/generate-proposal', {
+      requirement: state.requirement,
+      card: state.card,
+      compare_ids: getCompareIds(),
+    });
+    ensureFlow(flowId);
+    let pptPath = '';
+    let pptHtmlPath = '';
+    try {
+      const s2b = await apiPost('/admin/api/end2end/generate-ppt', {
+        proposal_md: s2.proposal_md,
+        meta: { customer: (state.card.industry || '客户') }
+      });
+      ensureFlow(flowId);
+      pptPath = s2b.pptx_path || '';
+      pptHtmlPath = s2b.html_path || '';
+    } catch (e) {
+      if (e && e.cancelled) throw e;
+      /* PPT 生成失败不影响主流程 */
+    }
+    typing.remove();
+    state.proposal = s2;
+    pushProduced([s2.docx_path, pptPath, pptHtmlPath]);
+    state.stepsDone[2] = true;
+
+    let html = '<p><strong>📄 技术建议书已生成</strong></p>';
+    html += '<div class="result-actions">';
+    html += downloadBtn(s2.docx_path, '📥 下载 Word 文档', 'btn-success');
+    html += downloadBtn(pptPath, '📥 下载 PPT', 'btn-success');
+    html += downloadBtn(pptHtmlPath, '📥 下载 HTML 演示稿', 'btn-outline');
+    html += '</div>';
+    const md = s2.proposal_md || '';
+    const previewMd = md.substring(0, 500);
+    if (previewMd) {
+      html += `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:500;">预览建议书正文</summary><pre>${escapeHtml(previewMd)}${md.length > 500 ? '\n...（截断）' : ''}</pre></details>`;
+    }
+    addAssistantMessage(stepCardHtml(2, '自动生成技术建议书', html), { card: true });
+  } catch (e) {
+    typing.remove();
+    throw e;
+  }
+}
+
+async function _step3(flowId) {
+  if (flowId == null) flowId = state.flowId;
+  const typing = addTyping('步骤3：正在生成服务建议书与报价单（Word + Excel）...');
+  try {
+    const customer = (state.card && state.card.industry) || '客户';
+    const s3a = await apiPost('/admin/api/end2end/generate-service-proposal', { requirement: state.requirement, customer: customer });
+    ensureFlow(flowId);
+    const s3b = await apiPost('/admin/api/end2end/generate-quote-excel', {
+      customer: customer,
+      items: s3a.items,
+      total_days: s3a.total_days,
+      total_amount: s3a.total_amount
+    });
+    ensureFlow(flowId);
+    typing.remove();
+    state.service = s3a;
+    pushProduced([s3a.docx_path, s3b.xlsx_path]);
+    state.stepsDone[3] = true;
+
+    let html = '<p><strong>📊 报价明细</strong></p>';
+    if (s3a.items && s3a.items.length) {
+      html += '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin:10px 0;">';
+      html += '<tr style="background:var(--color-accent,#006DB9);color:#fff;"><th style="padding:6px 8px;text-align:left;">编码</th><th style="padding:6px 8px;text-align:left;">服务名称</th><th style="padding:6px 8px;text-align:center;">人天</th><th style="padding:6px 8px;text-align:right;">金额(元)</th></tr>';
+      s3a.items.forEach(it => {
+        html += `<tr style="border-bottom:1px solid var(--color-border);"><td style="padding:5px 8px;">${escapeHtml(it.code)}</td><td style="padding:5px 8px;">${escapeHtml(it.name)}</td><td style="padding:5px 8px;text-align:center;">${escapeHtml(it.days)}</td><td style="padding:5px 8px;text-align:right;">¥${Number(it.amount || 0).toLocaleString()}</td></tr>`;
+      });
+      html += `<tr style="font-weight:700;"><td colspan="2" style="padding:6px 8px;">合计</td><td style="padding:6px 8px;text-align:center;">${escapeHtml(s3a.total_days)} 人天</td><td style="padding:6px 8px;text-align:right;">¥${Number(s3a.total_amount || 0).toLocaleString()}</td></tr>`;
+      html += '</table>';
+      html += `<p style="font-size:0.85rem;color:var(--color-text-secondary);">大写：${escapeHtml(s3a.total_amount_cn || '')}</p>`;
+    } else {
+      html += '<p>未能匹配到服务项</p>';
+    }
+    html += '<div class="result-actions">';
+    html += downloadBtn(s3a.docx_path, '📥 下载服务建议书(Word)', 'btn-success');
+    html += downloadBtn(s3b.xlsx_path, '📥 下载报价单(Excel)', 'btn-success');
+    html += '</div>';
+    addAssistantMessage(stepCardHtml(3, '自动生成服务建议书 + 报价单', html), { card: true });
+  } catch (e) {
+    typing.remove();
+    throw e;
+  }
+}
+
+async function _step4(flowId) {
+  if (flowId == null) flowId = state.flowId;
+  const typing = addTyping('步骤4：正在匹配并打包作战包...');
+  try {
+    const s4 = await apiPost('/admin/api/end2end/generate-battlepack', {
+      card: state.card,
+      service_codes: ((state.service && state.service.items) || []).map(it => it.code),
+      requirement: state.requirement,
+      compare_ids: getCompareIds(),
+    });
+    ensureFlow(flowId);
+    typing.remove();
+    pushProduced([s4.battlepack_path]);
+    state.stepsDone[4] = true;
+
+    let html = '<p><strong>🎒 作战包打包完成</strong></p>';
+    html += `<p>匹配作战包资产：<strong>${escapeHtml(s4.matched_count != null ? s4.matched_count : 0)}</strong> 项</p>`;
+    if (s4.matched_items && s4.matched_items.length) {
+      html += '<table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin:10px 0;">';
+      html += '<tr style="background:var(--color-accent,#006DB9);color:#fff;"><th style="padding:5px 8px;text-align:left;">ID</th><th style="padding:5px 8px;text-align:left;">名称</th><th style="padding:5px 8px;text-align:center;">类型</th><th style="padding:5px 8px;text-align:left;">说明</th></tr>';
+      s4.matched_items.forEach(it => {
+        html += `<tr style="border-bottom:1px solid var(--color-border);"><td style="padding:4px 8px;font-size:0.75rem;">${escapeHtml(it.id)}</td><td style="padding:4px 8px;">${escapeHtml(it.name)}</td><td style="padding:4px 8px;text-align:center;">${escapeHtml(it.type)}</td><td style="padding:4px 8px;font-size:0.78rem;color:var(--color-text-secondary);">${escapeHtml(it.desc)}</td></tr>`;
+      });
+      html += '</table>';
+    }
+    html += '<div class="result-actions">';
+    html += downloadBtn(s4.battlepack_path, '📥 下载作战包.tar.gz', 'btn-success');
+    html += '</div>';
+    addAssistantMessage(stepCardHtml(4, '作战包自动打包', html), { card: true });
+  } catch (e) {
+    typing.remove();
+    throw e;
+  }
+}
+
+async function runRemainingSteps(flowId) {
+  ensureFlow(flowId);
+  if (!state.stepsDone[2]) { state.currentStep = 2; await _step2(flowId); await sleep(200); ensureFlow(flowId); }
+  if (!state.stepsDone[3]) { state.currentStep = 3; await _step3(flowId); await sleep(200); ensureFlow(flowId); }
+  if (!state.stepsDone[4]) { state.currentStep = 4; await _step4(flowId); await sleep(200); ensureFlow(flowId); }
+}
+
+async function continuePipeline() {
+  if (state.busy) return;
+  if (!state.card) {
+    addAssistantMessage('<p>还没有需求解析结果，请先描述客户需求。</p>' + quickActionsHtml());
+    return;
+  }
+  const flowId = state.flowId;
+  setBusy(true);
+  try {
+    await runRemainingSteps(flowId);
+    ensureFlow(flowId);
+    addAssistantMessage(`<p><strong>✅ 端到端流水线执行完成！</strong>本次共产出 <b>${state.produced.length}</b> 个交付物。</p>
+      <div class="result-actions"><button class="btn btn-primary" data-download-all>📦 打包下载全部 (${state.produced.length})</button></div>
+      <p class="chat-hint">如需调整需求，直接输入补充内容我会重新解析；或点击右上角「新对话」重新开始。</p>`);
+  } catch (e) {
+    if (e && e.cancelled) return;
+    addAssistantMessage(`<p style="color:#dc3545;">❌ 步骤 ${state.currentStep} 执行失败：${escapeHtml(e.message)}</p><p class="chat-hint">可点击下方按钮重试（已完成的步骤不会重复执行）。</p><div class="quick-actions"><button class="chip-btn primary" data-action="continue">🔁 重试未完成步骤</button></div>`);
+  } finally {
+    if (flowId === state.flowId) setBusy(false);
+  }
+}
+
+async function runStep(kind) {
+  if (state.busy) return;
+  if (!state.card) {
+    addAssistantMessage('<p>请先描述客户需求，我会先完成需求解析，再生成各类交付物。</p>' + quickActionsHtml());
+    return;
+  }
+  const flowId = state.flowId;
+  setBusy(true);
+  try {
+    if (kind === 'proposal') {
+      if (state.stepsDone[2]) {
+        addAssistantMessage('<p>技术建议书已经生成过了，可在上方气泡中下载；如需重新生成，请先补充需求重新解析。</p>');
+        return;
+      }
+      state.currentStep = 2;
+      await _step2(flowId);
+    } else if (kind === 'quote') {
+      if (state.stepsDone[3]) {
+        addAssistantMessage('<p>服务建议书与报价单已经生成过了，可在上方气泡中下载。</p>');
+        return;
+      }
+      state.currentStep = 3;
+      await _step3(flowId);
+    } else if (kind === 'battlepack') {
+      if (state.stepsDone[4]) {
+        addAssistantMessage('<p>作战包已经生成过了，可在上方气泡中下载。</p>');
+        return;
+      }
+      if (!state.stepsDone[3]) {
+        addAssistantMessage('<p>作战包需要先确定服务项，我先为你生成服务建议书与报价单。</p>');
+        state.currentStep = 3;
+        await _step3(flowId);
+      }
+      state.currentStep = 4;
+      await _step4(flowId);
+    }
+    ensureFlow(flowId);
+    const allDone = state.stepsDone[2] && state.stepsDone[3] && state.stepsDone[4];
+    if (!allDone) {
+      addAssistantMessage('<p>这一步已完成，接下来可以继续生成其余交付物：</p>' + quickActionsHtml());
+    } else {
+      addAssistantMessage(`<p><strong>✅ 全部交付物已生成！</strong>共 ${state.produced.length} 个。</p>
+        <div class="result-actions"><button class="btn btn-primary" data-download-all>📦 打包下载全部 (${state.produced.length})</button></div>`);
+    }
+  } catch (e) {
+    if (e && e.cancelled) return;
+    addAssistantMessage(`<p style="color:#dc3545;">❌ 步骤 ${state.currentStep} 执行失败：${escapeHtml(e.message)}</p><div class="quick-actions"><button class="chip-btn primary" data-action="continue">🔁 重试</button></div>`);
+  } finally {
+    if (flowId === state.flowId) setBusy(false);
+  }
+}
+
+/* ---------- 事件与初始化 ---------- */
+
+function handleAction(action) {
+  if (action === 'reset') { resetChat(); return; }
+  if (action === 'demo') { fillDemoCase(); return; }
+  if (action === 'focus') { focusInput(); return; }
+  if (state.busy) return;
+  if (action === 'continue') { continuePipeline(); return; }
+  if (action === 'step2') { runStep('proposal'); return; }
+  if (action === 'step3') { runStep('quote'); return; }
+  if (action === 'step4') { runStep('battlepack'); return; }
+}
+
+document.addEventListener('click', function (e) {
+  const convDel = e.target.closest('[data-conv-del]');
+  if (convDel) { deleteConversation(convDel.getAttribute('data-conv-del')); return; }
+  const convMain = e.target.closest('[data-conv-id]');
+  if (convMain) { switchConversation(convMain.getAttribute('data-conv-id')); return; }
+  const dl = e.target.closest('[data-download]');
+  if (dl) { downloadFile(dl.getAttribute('data-download')); return; }
+  const dla = e.target.closest('[data-download-all]');
+  if (dla) { downloadAll(state.produced); return; }
+  const act = e.target.closest('[data-action]');
+  if (act) { handleAction(act.getAttribute('data-action')); }
+});
+
+// 嵌入工作台时，接收壳页面下发的主题切换消息
+window.addEventListener('message', function (e) {
+  if (e.origin !== window.location.origin) return;
+  const d = e.data;
+  if (d && d.type === 'pae-theme' && (d.theme === 'dark' || d.theme === 'light')) {
+    document.documentElement.setAttribute('data-theme', d.theme);
+  }
+});
+
+function updateAuthUI(u) {
+  const badge = $('authUserBadge');
+  const loginBtn = $('authLoginBtn');
+  const logoutBtn = $('authLogoutBtn');
+  if (!badge || !loginBtn || !logoutBtn) return;
+  if (u) {
+    badge.textContent = '👤 ' + u.username + '（' + (window.Auth ? Auth.roleLabel(u.role) : u.role) + '）';
+    badge.style.display = 'inline-block';
+    logoutBtn.style.display = 'inline-block';
+    loginBtn.style.display = 'none';
+  } else {
+    badge.style.display = 'none';
+    logoutBtn.style.display = 'none';
+    loginBtn.style.display = 'inline-block';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  autoGrow();
+  initConversations();
+  const ta = $('chatInput');
+  if (ta) {
+    ta.addEventListener('input', autoGrow);
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  }
+  if (window.Auth) {
+    Auth.init(function (u) { updateAuthUI(u); });
+  } else {
+    updateAuthUI(null);
+  }
+});
+</script>
+</body>
+</html>

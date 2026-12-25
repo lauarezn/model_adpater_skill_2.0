@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>服务器硬件产品对比</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=14">
   <script>
     // 全局主题：与 index.html 共用 localStorage('dl-theme')，保证跳转后颜色一致
     (function () {
@@ -45,7 +45,7 @@
 <body class="hwp-page">
   <header class="hwp-header">
     <div class="container">
-      <h1>🖥️ 服务器硬件<span class="accent" id="hwpTitle">产品对比</span></h1>
+      <h1>🖥️ <span id="hwpTitlePrefix">服务器硬件</span><span class="accent" id="hwpTitle">产品对比</span></h1>
       <a href="/#section-compare-hardware" class="back-link" id="hwpBackLink">← 返回硬件产品对比</a>
     </div>
   </header>
@@ -56,7 +56,8 @@
     </div>
   </main>
 
-  <script src="js/compare.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/compare.js?v=11"></script>
   <script>
     (function () {
       var wrap = document.getElementById('compareHardwareResult');
@@ -74,13 +75,67 @@
       // 读取选中硬件 id（逗号分隔）
       var idsParam = param('ids') || param('hardware');
       var ids = idsParam.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      // mode=global 时对比全球多厂商硬件（global-hardware.json），默认走昇腾 + NV
+      var mode = param('mode');
+      var isGlobal = mode === 'global';
+      // 未显式带 ids 时，复用「售前选型→加入对比」写入的共享选集（选型台 → 对比页联动）
+      if (!ids.length && isGlobal) {
+        try {
+          var stored = JSON.parse(localStorage.getItem('presales-compare-ids') || '[]');
+          if (Array.isArray(stored)) ids = stored.filter(function (x) { return typeof x === 'string'; });
+        } catch (e) {}
+      }
 
-      // 返回链接带上本次对比的硬件 id：回到首页硬件对比板块时自动预选这些硬件
+      // 返回链接带上本次对比的硬件 id：回到对应对比板块时自动预选这些硬件
       var backLink = document.getElementById('hwpBackLink');
-      if (backLink && ids.length >= 2) {
+      if (backLink && isGlobal) {
+        backLink.href = '/?section=compare-global-hardware' +
+          (ids.length ? '&ids=' + encodeURIComponent(ids.join(',')) : '');
+        backLink.textContent = '← 返回全球硬件产品对比';
+        var prefixEl = document.getElementById('hwpTitlePrefix');
+        if (prefixEl) prefixEl.textContent = '全球硬件';
+      } else if (backLink && ids.length >= 2) {
         backLink.href = '/?ids=' + encodeURIComponent(ids.join(',')) + '#section-compare-hardware';
       }
 
+      // 全球硬件产品对比：数据来自 global-hardware.json
+      function loadGlobalCompare() {
+        if (ids.length < 2) {
+          loading.style.display = 'none';
+          wrap.innerHTML = '<div class="hwp-error">缺少对比硬件参数（ids），请返回选择至少 2 个硬件产品</div>';
+          return;
+        }
+        fetch('/admin/api/homepage/global-hardware')
+          .then(function (resp) {
+            if (!resp.ok) {
+              throw new Error(resp.status === 401 ? '登录已过期，请返回首页重新登录后再试' : '硬件数据接口返回 HTTP ' + resp.status);
+            }
+            return resp.json();
+          })
+          .then(function (data) {
+            var allHw = data.hardware || [];
+            var selected = allHw.filter(function (h) { return ids.indexOf(h.id) !== -1; });
+            if (selected.length < 2) {
+              loading.style.display = 'none';
+              wrap.innerHTML = '<div class="hwp-error">未找到对应的硬件产品，请返回重新选择</div>';
+              return;
+            }
+            document.title = selected.map(function (h) { return h.name; }).join(' vs ') + ' 全球硬件对比';
+            loading.style.display = 'none';
+            if (typeof window.renderGlobalHardwareCompare === 'function') {
+              window.renderGlobalHardwareCompare(selected);
+            } else {
+              wrap.innerHTML = '<div class="hwp-error">对比渲染组件加载失败，请刷新页面重试</div>';
+            }
+          })
+          .catch(function (e) {
+            loading.style.display = 'none';
+            wrap.innerHTML = '<div class="hwp-error">硬件数据加载失败：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function loadCompare() {
+      if (isGlobal) { loadGlobalCompare(); return; }
       if (ids.length < 2) {
         loading.style.display = 'none';
         wrap.innerHTML = '<div class="hwp-error">缺少对比硬件参数（ids），请返回选择至少 2 个硬件产品</div>';
@@ -89,9 +144,16 @@
 
       // 从昇腾 + 非昇腾（NV）两个接口加载硬件，合并后匹配选中 id
       Promise.all([
-        fetch('/admin/api/homepage/hardware').then(function (r) { return r.json(); }),
-        fetch('/admin/api/homepage/nv-hardware').then(function (r) { return r.json(); })
+        fetch('/admin/api/homepage/hardware'),
+        fetch('/admin/api/homepage/nv-hardware')
       ])
+        .then(function (responses) {
+          if (!responses[0].ok || !responses[1].ok) {
+            var status = responses[0].ok ? responses[1].status : responses[0].status;
+            throw new Error(status === 401 ? '登录已过期，请返回首页重新登录后再试' : '硬件数据接口返回 HTTP ' + status);
+          }
+          return Promise.all([responses[0].json(), responses[1].json()]);
+        })
         .then(function (results) {
           var allHw = [];
           (results[0].hardware || []).forEach(function (h) { allHw.push(h); });
@@ -117,6 +179,10 @@
           loading.style.display = 'none';
           wrap.innerHTML = '<div class="hwp-error">硬件数据加载失败：' + esc(e.message) + '</div>';
         });
+      }
+
+      // 先恢复登录态并安装全局 fetch 拦截器（自动附加 Authorization），再加载数据
+      if (window.Auth && Auth.init) { Auth.init(loadCompare); } else { loadCompare(); }
     })();
   </script>
 </body>

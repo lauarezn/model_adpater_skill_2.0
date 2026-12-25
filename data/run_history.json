@@ -1,0 +1,355 @@
+[
+  {
+    "at": "2026-12-08 14:54:47",
+    "transport": "direct",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 95.4,
+    "total_days": 10,
+    "total_amount": 60000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208145447.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208145447.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145447.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208145447.tar.gz",
+    "metrics": {
+      "llm_calls": 4,
+      "llm_errors": 0,
+      "prompt_tokens": 2563,
+      "completion_tokens": 11469,
+      "llm_seconds": 134.701,
+      "steps": {}
+    }
+  },
+  {
+    "at": "2026-12-08 14:56:56",
+    "transport": "direct",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 95.2,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208145655.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208145655.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145655.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208145655.tar.gz",
+    "metrics": {
+      "llm_calls": 4,
+      "llm_errors": 0,
+      "prompt_tokens": 2563,
+      "completion_tokens": 11800,
+      "llm_seconds": 135.479,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.304
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 42.889
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 91.423
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 14:58:29",
+    "transport": "direct",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 35.6,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208145829.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208145829.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145829.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208145829.tar.gz",
+    "metrics": {
+      "llm_calls": 2,
+      "llm_errors": 0,
+      "prompt_tokens": 1125,
+      "completion_tokens": 3119,
+      "llm_seconds": 32.948,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.278
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 31.724
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.052
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 14:58:37",
+    "transport": "direct",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 3.6,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208145837.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208145837.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145837.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208145837.tar.gz",
+    "metrics": {
+      "llm_calls": 1,
+      "llm_errors": 0,
+      "prompt_tokens": 334,
+      "completion_tokens": 110,
+      "llm_seconds": 1.131,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.131
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 0.002
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.001
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.001
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 14:59:21",
+    "transport": "mcp",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 35.1,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208145921.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208145921.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145849.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208145921.tar.gz",
+    "metrics": {
+      "llm_calls": 0,
+      "llm_errors": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "llm_seconds": 0.0,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 2.048
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 32.502
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.865
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 15:00:22",
+    "transport": "mcp",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 38.3,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208150021.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208150021.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208145947.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208150022.tar.gz",
+    "metrics": {
+      "llm_calls": 0,
+      "llm_errors": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "llm_seconds": 0.0,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 2.023
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.863
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 35.678
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 15:00:24",
+    "transport": "mcp",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 2.2,
+    "total_days": 30,
+    "total_amount": 180000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208150024.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208150024.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208150024.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208150024.tar.gz",
+    "metrics": {
+      "llm_calls": 0,
+      "llm_errors": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "llm_seconds": 0.0,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.748
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.184
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 0.112
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 15:06:07",
+    "transport": "direct",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 48.9,
+    "total_days": 20,
+    "total_amount": 120000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208150607.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208150607.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208150607.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208150607.tar.gz",
+    "metrics": {
+      "llm_calls": 2,
+      "llm_errors": 0,
+      "prompt_tokens": 1125,
+      "completion_tokens": 4396,
+      "llm_seconds": 46.055,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.401
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.007
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 44.789
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.002
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-08 15:06:11",
+    "transport": "mcp",
+    "customer": "百信银行",
+    "requirement": "客户需要昇腾AI使能服务：部署DeepSeek-R1推理，Ascend 910B 8卡，2周交付，含POC验证、环境搭建、模型部署。",
+    "industry": null,
+    "model_name": "DeepSeek-R1",
+    "duration_seconds": 3.4,
+    "total_days": 20,
+    "total_amount": 120000,
+    "battlepack_count": 60,
+    "proposal_docx": "/admin/api/end2end/download/proposal_20261208150610.docx",
+    "proposal_pptx": "/admin/api/end2end/download/proposal_20261208150610.pptx",
+    "quote_xlsx": "/admin/api/end2end/download/quote_20261208150610.xlsx",
+    "battlepack": "/admin/api/end2end/download/battlepack_20261208150611.tar.gz",
+    "metrics": {
+      "llm_calls": 0,
+      "llm_errors": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "llm_seconds": 0.0,
+      "steps": {
+        "step1_analyze": {
+          "count": 1,
+          "seconds": 1.922
+        },
+        "step3_quote": {
+          "count": 1,
+          "seconds": 0.804
+        },
+        "step2_proposal": {
+          "count": 1,
+          "seconds": 0.44
+        },
+        "step4_battlepack": {
+          "count": 1,
+          "seconds": 0.066
+        }
+      },
+      "note": "mcp 模式下 LLM 运行于子进程，token 用量未回传，步骤耗时仍可用"
+    }
+  }
+]

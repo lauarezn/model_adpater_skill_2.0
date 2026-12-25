@@ -1,0 +1,1470 @@
+{
+  "version": "2.0",
+  "updated_at": "2026-12-07",
+  "categories": [
+    {
+      "id": "deploy",
+      "name": "部署SOP",
+      "items": [
+        {
+          "id": "SOP-001",
+          "name": "昇腾服务器上架与硬件自检",
+          "type": "checklist",
+          "desc": "机柜上架、供电、散热、板卡在位与指示灯状态检查",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-001_昇腾服务器上架与硬件自检.md"
+        },
+        {
+          "id": "SOP-002",
+          "name": "BIOS与固件版本核对",
+          "type": "checklist",
+          "desc": "BIOS/BMC/CPLD 版本与目标基线一致性核对",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-002_BIOS与固件版本核对.md"
+        },
+        {
+          "id": "SOP-003",
+          "name": "驱动与固件安装",
+          "type": "sop",
+          "desc": "Ascend HDK 驱动与固件安装、版本匹配与回退方法",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-003_驱动与固件安装.md"
+        },
+        {
+          "id": "SOP-004",
+          "name": "CANN Toolkit安装",
+          "type": "sop",
+          "desc": "CANN 安装包校验、依赖安装、环境变量配置",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-004_CANN_Toolkit安装.md"
+        },
+        {
+          "id": "SOP-005",
+          "name": "npu-smi健康检查",
+          "type": "checklist",
+          "desc": "NPU 温度、功耗、显存、ECC、链路状态巡检项",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-005_npu-smi健康检查.md"
+        },
+        {
+          "id": "SOP-006",
+          "name": "HCCN网络配置",
+          "type": "sop",
+          "desc": "RoCE/HCCN 网卡 IP、路由、MTU 与连通性配置",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-006_HCCN网络配置.md"
+        },
+        {
+          "id": "SOP-007",
+          "name": "RoCE网络配置",
+          "type": "guide",
+          "desc": "RoCE v2 无损网络参数与交换机侧配置要点",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-007_RoCE网络配置.md"
+        },
+        {
+          "id": "SOP-008",
+          "name": "单机8卡环境验证",
+          "type": "checklist",
+          "desc": "单机多卡设备可见性、拓扑与带宽验证",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-008_单机8卡环境验证.md"
+        },
+        {
+          "id": "SOP-009",
+          "name": "双机直连组网",
+          "type": "sop",
+          "desc": "双机 A2/A3 直连组网与 HCCL 连通性验证",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-009_双机直连组网.md"
+        },
+        {
+          "id": "SOP-010",
+          "name": "多机跨交换机组网",
+          "type": "sop",
+          "desc": "多机跨交换机集群组网、VLAN 与路由规划",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-010_多机跨交换机组网.md"
+        },
+        {
+          "id": "SOP-011",
+          "name": "共享存储挂载",
+          "type": "sop",
+          "desc": "NFS/并行文件系统挂载与多机一致性验证",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-011_共享存储挂载.md"
+        },
+        {
+          "id": "SOP-012",
+          "name": "Docker运行时安装",
+          "type": "sop",
+          "desc": "Docker/containerd 安装与 Ascend 运行时配置",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-012_Docker运行时安装.md"
+        },
+        {
+          "id": "SOP-013",
+          "name": "昇腾容器镜像制作",
+          "type": "sop",
+          "desc": "基础镜像选择、CANN 集成、镜像瘦身与推送",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-013_昇腾容器镜像制作.md"
+        },
+        {
+          "id": "SOP-014",
+          "name": "MindIE推理引擎部署",
+          "type": "sop",
+          "desc": "MindIE LLM 安装、模型配置、服务启动与验证",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-014_MindIE推理引擎部署.md"
+        },
+        {
+          "id": "SOP-015",
+          "name": "MindIE Service配置",
+          "type": "guide",
+          "desc": "MindIE Service 多实例、端口与资源分配配置",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-015_MindIE_Service配置.md"
+        },
+        {
+          "id": "SOP-016",
+          "name": "vLLM-Ascend部署",
+          "type": "sop",
+          "desc": "vllm-ascend 安装、模型加载与服务发布",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-016_vLLM-Ascend部署.md"
+        },
+        {
+          "id": "SOP-017",
+          "name": "SGLang-Ascend部署",
+          "type": "sop",
+          "desc": "sglang 昇腾后端安装与推理服务启动",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-017_SGLang-Ascend部署.md"
+        },
+        {
+          "id": "SOP-018",
+          "name": "MindFormers训练环境部署",
+          "type": "sop",
+          "desc": "MindFormers 依赖、分布式训练环境准备",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-018_MindFormers训练环境部署.md"
+        },
+        {
+          "id": "SOP-019",
+          "name": "MindSpeed训练加速套件部署",
+          "type": "sop",
+          "desc": "MindSpeed-LLM/MM 安装与加速特性启用",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-019_MindSpeed训练加速套件部署.md"
+        },
+        {
+          "id": "SOP-020",
+          "name": "Kubernetes与Device Plugin",
+          "type": "sop",
+          "desc": "K8s 集群、Ascend Device Plugin 与调度验证",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-020_Kubernetes与Device_Plugin.md"
+        },
+        {
+          "id": "SOP-021",
+          "name": "模型权重下载与校验",
+          "type": "script",
+          "desc": "权重下载、分片校验与目录规范脚本",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-021_模型权重下载与校验.md"
+        },
+        {
+          "id": "SOP-022",
+          "name": "模型格式转换（OM）",
+          "type": "sop",
+          "desc": "ATC 模型转换参数、动态 shape 与精度模式",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-022_模型格式转换（OM）.md"
+        },
+        {
+          "id": "SOP-023",
+          "name": "推理服务发布与网关接入",
+          "type": "sop",
+          "desc": "服务注册、网关路由、限流与鉴权接入",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-023_推理服务发布与网关接入.md"
+        },
+        {
+          "id": "SOP-024",
+          "name": "集群性能基线测试",
+          "type": "script",
+          "desc": "集群算力、带宽与推理吞吐基线测试脚本",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-024_集群性能基线测试.md"
+        },
+        {
+          "id": "SOP-025",
+          "name": "部署验收与交付",
+          "type": "template",
+          "desc": "部署验收报告模板与交付物清单",
+          "scenes": [
+            "部署"
+          ],
+          "file": "data/battlepack/deploy/SOP-025_部署验收与交付.md"
+        }
+      ]
+    },
+    {
+      "id": "migration",
+      "name": "模型迁移适配",
+      "items": [
+        {
+          "id": "MIG-001",
+          "name": "迁移可行性评估",
+          "type": "template",
+          "desc": "模型来源、算子覆盖、精度预期与工作量评估",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-001_迁移可行性评估.md"
+        },
+        {
+          "id": "MIG-002",
+          "name": "模型代码静态分析",
+          "type": "script",
+          "desc": "模型代码算子与 API 扫描脚本",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-002_模型代码静态分析.md"
+        },
+        {
+          "id": "MIG-003",
+          "name": "算子兼容性排查",
+          "type": "checklist",
+          "desc": "昇腾算子支持度逐项核对清单",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-003_算子兼容性排查.md"
+        },
+        {
+          "id": "MIG-004",
+          "name": "自定义算子替换",
+          "type": "guide",
+          "desc": "不支持算子的等价实现与替换策略",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-004_自定义算子替换.md"
+        },
+        {
+          "id": "MIG-005",
+          "name": "PyTorch模型迁移",
+          "type": "sop",
+          "desc": "torch_npu 适配、设备替换与训练脚本改造",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-005_PyTorch模型迁移.md"
+        },
+        {
+          "id": "MIG-006",
+          "name": "精度对齐调试",
+          "type": "guide",
+          "desc": "逐层精度比对、误差定位与调优方法",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-006_精度对齐调试.md"
+        },
+        {
+          "id": "MIG-007",
+          "name": "混合精度策略调整",
+          "type": "guide",
+          "desc": "AMP/bf16/fp16 策略在昇腾上的取舍",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-007_混合精度策略调整.md"
+        },
+        {
+          "id": "MIG-008",
+          "name": "分布式并行改造",
+          "type": "guide",
+          "desc": "数据/张量/流水并行在昇腾集群的改造要点",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-008_分布式并行改造.md"
+        },
+        {
+          "id": "MIG-009",
+          "name": "训练脚本适配",
+          "type": "sop",
+          "desc": "启动脚本、分布式环境变量与 HCCL 配置适配",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-009_训练脚本适配.md"
+        },
+        {
+          "id": "MIG-010",
+          "name": "推理脚本适配",
+          "type": "sop",
+          "desc": "推理服务接口、batch 与动态 shape 适配",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-010_推理脚本适配.md"
+        },
+        {
+          "id": "MIG-011",
+          "name": "数据集管道迁移",
+          "type": "guide",
+          "desc": "数据读取、预处理与多卡分片策略迁移",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-011_数据集管道迁移.md"
+        },
+        {
+          "id": "MIG-012",
+          "name": "迁移后性能回归",
+          "type": "script",
+          "desc": "迁移前后吞吐与时延对比测试脚本",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-012_迁移后性能回归.md"
+        },
+        {
+          "id": "MIG-013",
+          "name": "迁移问题知识库",
+          "type": "template",
+          "desc": "迁移问题记录、根因与解决方案沉淀模板",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-013_迁移问题知识库.md"
+        },
+        {
+          "id": "MIG-014",
+          "name": "迁移验收标准",
+          "type": "checklist",
+          "desc": "功能、精度、性能三类验收判据",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-014_迁移验收标准.md"
+        },
+        {
+          "id": "MIG-015",
+          "name": "迁移项目复盘模板",
+          "type": "template",
+          "desc": "迁移项目复盘与经验沉淀模板",
+          "scenes": [
+            "迁移"
+          ],
+          "file": "data/battlepack/migration/MIG-015_迁移项目复盘模板.md"
+        }
+      ]
+    },
+    {
+      "id": "tuning",
+      "name": "性能调优",
+      "items": [
+        {
+          "id": "TUNE-001",
+          "name": "推理吞吐调优",
+          "type": "guide",
+          "desc": "并发、批处理与调度策略对吞吐的影响与调优",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-001_推理吞吐调优.md"
+        },
+        {
+          "id": "TUNE-002",
+          "name": "首Token时延优化",
+          "type": "guide",
+          "desc": "TTFT 影响因素：prefill、KV Cache 与调度",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-002_首Token时延优化.md"
+        },
+        {
+          "id": "TUNE-003",
+          "name": "显存占用优化",
+          "type": "guide",
+          "desc": "权重、KV Cache、激活值显存拆分与压缩",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-003_显存占用优化.md"
+        },
+        {
+          "id": "TUNE-004",
+          "name": "KV Cache优化",
+          "type": "guide",
+          "desc": "PagedAttention、量化 KV 与显存换出策略",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-004_KV_Cache优化.md"
+        },
+        {
+          "id": "TUNE-005",
+          "name": "批处理参数调优",
+          "type": "guide",
+          "desc": "静态/连续批处理的 batch 与超时参数",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-005_批处理参数调优.md"
+        },
+        {
+          "id": "TUNE-006",
+          "name": "张量并行策略调优",
+          "type": "guide",
+          "desc": "TP/PP 切分对通信与显存的影响",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-006_张量并行策略调优.md"
+        },
+        {
+          "id": "TUNE-007",
+          "name": "量化精度调优",
+          "type": "guide",
+          "desc": "W8A8/INT4 量化方案与精度损失评估",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-007_量化精度调优.md"
+        },
+        {
+          "id": "TUNE-008",
+          "name": "算子融合优化",
+          "type": "guide",
+          "desc": "融合算子启用与收益评估",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-008_算子融合优化.md"
+        },
+        {
+          "id": "TUNE-009",
+          "name": "通信开销优化",
+          "type": "guide",
+          "desc": "HCCL 通信域、算法与重叠策略优化",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-009_通信开销优化.md"
+        },
+        {
+          "id": "TUNE-010",
+          "name": "数据加载优化",
+          "type": "guide",
+          "desc": "Dataloader 并行度与 IO 瓶颈定位",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-010_数据加载优化.md"
+        },
+        {
+          "id": "TUNE-011",
+          "name": "训练吞吐调优",
+          "type": "guide",
+          "desc": "训练 MFU 提升路径与常见瓶颈",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-011_训练吞吐调优.md"
+        },
+        {
+          "id": "TUNE-012",
+          "name": "集群线性度分析",
+          "type": "script",
+          "desc": "多机扩展线性度测试与瓶颈定位脚本",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-012_集群线性度分析.md"
+        },
+        {
+          "id": "TUNE-013",
+          "name": "性能瓶颈定位",
+          "type": "guide",
+          "desc": "CPU/IO/通信/算力四维瓶颈定位方法",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-013_性能瓶颈定位.md"
+        },
+        {
+          "id": "TUNE-014",
+          "name": "性能测试报告模板",
+          "type": "template",
+          "desc": "性能测试方案、数据与结论报告模板",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-014_性能测试报告模板.md"
+        },
+        {
+          "id": "TUNE-015",
+          "name": "调优checklist",
+          "type": "checklist",
+          "desc": "调优项逐项检查与收益记录清单",
+          "scenes": [
+            "调优"
+          ],
+          "file": "data/battlepack/tuning/TUNE-015_调优checklist.md"
+        }
+      ]
+    },
+    {
+      "id": "poc",
+      "name": "POC与验证",
+      "items": [
+        {
+          "id": "POC-001",
+          "name": "POC目标与范围定义",
+          "type": "template",
+          "desc": "POC 目标、边界、成功判据定义模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-001_POC目标与范围定义.md"
+        },
+        {
+          "id": "POC-002",
+          "name": "POC环境准备清单",
+          "type": "checklist",
+          "desc": "环境、模型、数据与人员准备检查项",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-002_POC环境准备清单.md"
+        },
+        {
+          "id": "POC-003",
+          "name": "POC测试用例设计",
+          "type": "template",
+          "desc": "功能与性能用例设计模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-003_POC测试用例设计.md"
+        },
+        {
+          "id": "POC-004",
+          "name": "功能验证用例",
+          "type": "checklist",
+          "desc": "核心功能逐项验证清单",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-004_功能验证用例.md"
+        },
+        {
+          "id": "POC-005",
+          "name": "性能测试方案",
+          "type": "template",
+          "desc": "并发、时延、吞吐测试方案模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-005_性能测试方案.md"
+        },
+        {
+          "id": "POC-006",
+          "name": "精度评测方案",
+          "type": "template",
+          "desc": "评测集、指标与判定标准方案模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-006_精度评测方案.md"
+        },
+        {
+          "id": "POC-007",
+          "name": "竞品对比测试方案",
+          "type": "template",
+          "desc": "昇腾与GPU对比维度与测试方案",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-007_竞品对比测试方案.md"
+        },
+        {
+          "id": "POC-008",
+          "name": "压力测试脚本",
+          "type": "script",
+          "desc": "并发压测与长稳测试脚本",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-008_压力测试脚本.md"
+        },
+        {
+          "id": "POC-009",
+          "name": "长稳测试方案",
+          "type": "template",
+          "desc": "7x24 长稳测试方案与观测项",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-009_长稳测试方案.md"
+        },
+        {
+          "id": "POC-010",
+          "name": "POC数据准备",
+          "type": "guide",
+          "desc": "测试数据构造、脱敏与规模要求",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-010_POC数据准备.md"
+        },
+        {
+          "id": "POC-011",
+          "name": "POC执行记录模板",
+          "type": "template",
+          "desc": "执行过程、问题与结论记录模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-011_POC执行记录模板.md"
+        },
+        {
+          "id": "POC-012",
+          "name": "POC问题跟踪表",
+          "type": "template",
+          "desc": "问题分级、责任人、闭环状态跟踪表",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-012_POC问题跟踪表.md"
+        },
+        {
+          "id": "POC-013",
+          "name": "POC结果分析",
+          "type": "guide",
+          "desc": "结果解读、偏差分析与结论提炼方法",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-013_POC结果分析.md"
+        },
+        {
+          "id": "POC-014",
+          "name": "POC验收报告",
+          "type": "template",
+          "desc": "POC 验收报告标准模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-014_POC验收报告.md"
+        },
+        {
+          "id": "POC-015",
+          "name": "POC转商用建议",
+          "type": "template",
+          "desc": "POC 结论到商用部署的建议书模板",
+          "scenes": [
+            "POC"
+          ],
+          "file": "data/battlepack/poc/POC-015_POC转商用建议.md"
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "name": "运维监控",
+      "items": [
+        {
+          "id": "OPS-001",
+          "name": "NPU监控指标定义",
+          "type": "guide",
+          "desc": "利用率、显存、温度、功耗、ECC 等指标定义",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-001_NPU监控指标定义.md"
+        },
+        {
+          "id": "OPS-002",
+          "name": "Prometheus采集配置",
+          "type": "sop",
+          "desc": "NPU Exporter 部署与抓取配置",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-002_Prometheus采集配置.md"
+        },
+        {
+          "id": "OPS-003",
+          "name": "Grafana看板模板",
+          "type": "template",
+          "desc": "集群与单卡监控看板配置说明",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-003_Grafana看板模板.md"
+        },
+        {
+          "id": "OPS-004",
+          "name": "推理服务日志规范",
+          "type": "guide",
+          "desc": "日志分级、字段与脱敏规范",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-004_推理服务日志规范.md"
+        },
+        {
+          "id": "OPS-005",
+          "name": "日志采集与检索",
+          "type": "sop",
+          "desc": "日志采集链路与检索查询方法",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-005_日志采集与检索.md"
+        },
+        {
+          "id": "OPS-006",
+          "name": "告警规则配置",
+          "type": "sop",
+          "desc": "阈值设定、分级与通知渠道配置",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-006_告警规则配置.md"
+        },
+        {
+          "id": "OPS-007",
+          "name": "日常巡检清单",
+          "type": "checklist",
+          "desc": "日/周/月巡检项与判定标准",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-007_日常巡检清单.md"
+        },
+        {
+          "id": "OPS-008",
+          "name": "故障分级与响应",
+          "type": "guide",
+          "desc": "故障等级定义与响应时限",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-008_故障分级与响应.md"
+        },
+        {
+          "id": "OPS-009",
+          "name": "常见故障排查手册",
+          "type": "guide",
+          "desc": "典型故障现象、原因与处置步骤",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-009_常见故障排查手册.md"
+        },
+        {
+          "id": "OPS-010",
+          "name": "NPU掉卡处理",
+          "type": "sop",
+          "desc": "掉卡检测、复位与替换流程",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-010_NPU掉卡处理.md"
+        },
+        {
+          "id": "OPS-011",
+          "name": "显存泄漏排查",
+          "type": "guide",
+          "desc": "显存增长定位与复现方法",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-011_显存泄漏排查.md"
+        },
+        {
+          "id": "OPS-012",
+          "name": "服务重启与回滚",
+          "type": "sop",
+          "desc": "服务重启、版本回滚标准流程",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-012_服务重启与回滚.md"
+        },
+        {
+          "id": "OPS-013",
+          "name": "版本升级SOP",
+          "type": "sop",
+          "desc": "CANN/驱动/模型服务升级流程与验证",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-013_版本升级SOP.md"
+        },
+        {
+          "id": "OPS-014",
+          "name": "备份与恢复",
+          "type": "sop",
+          "desc": "配置、模型与数据备份恢复流程",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-014_备份与恢复.md"
+        },
+        {
+          "id": "OPS-015",
+          "name": "运维月报模板",
+          "type": "template",
+          "desc": "运行指标、事件与改进项月报模板",
+          "scenes": [
+            "运维"
+          ],
+          "file": "data/battlepack/monitor/OPS-015_运维月报模板.md"
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": "知识库与RAG",
+      "items": [
+        {
+          "id": "KB-001",
+          "name": "RAG总体方案设计",
+          "type": "template",
+          "desc": "检索、生成、评测三段式方案设计模板",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-001_RAG总体方案设计.md"
+        },
+        {
+          "id": "KB-002",
+          "name": "文档解析与清洗",
+          "type": "guide",
+          "desc": "PDF/Word/扫描件解析与清洗策略",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-002_文档解析与清洗.md"
+        },
+        {
+          "id": "KB-003",
+          "name": "分块策略配置",
+          "type": "guide",
+          "desc": "按语义/固定长度/结构分块的取舍",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-003_分块策略配置.md"
+        },
+        {
+          "id": "KB-004",
+          "name": "Embedding模型部署",
+          "type": "sop",
+          "desc": "Embedding 模型昇腾推理部署流程",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-004_Embedding模型部署.md"
+        },
+        {
+          "id": "KB-005",
+          "name": "Rerank模型部署",
+          "type": "sop",
+          "desc": "Rerank 模型部署与性能配置",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-005_Rerank模型部署.md"
+        },
+        {
+          "id": "KB-006",
+          "name": "向量库部署",
+          "type": "sop",
+          "desc": "Milvus/pgvector 等向量库部署与调优",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-006_向量库部署.md"
+        },
+        {
+          "id": "KB-007",
+          "name": "检索效果评估",
+          "type": "script",
+          "desc": "召回率、MRR 等检索指标评估脚本",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-007_检索效果评估.md"
+        },
+        {
+          "id": "KB-008",
+          "name": "RAG问答评测集",
+          "type": "template",
+          "desc": "问答评测集构造与标注模板",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-008_RAG问答评测集.md"
+        },
+        {
+          "id": "KB-009",
+          "name": "Dify平台部署",
+          "type": "sop",
+          "desc": "Dify 平台昇腾环境部署与模型接入",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-009_Dify平台部署.md"
+        },
+        {
+          "id": "KB-010",
+          "name": "RAGFlow平台部署",
+          "type": "sop",
+          "desc": "RAGFlow 平台部署与知识库配置",
+          "scenes": [
+            "知识库"
+          ],
+          "file": "data/battlepack/knowledge/KB-010_RAGFlow平台部署.md"
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "通用工具与模板",
+      "items": [
+        {
+          "id": "GEN-001",
+          "name": "客户需求调研问卷",
+          "type": "template",
+          "desc": "业务场景、算力、合规与时间要求调研问卷",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-001_客户需求调研问卷.md"
+        },
+        {
+          "id": "GEN-002",
+          "name": "需求分析报告模板",
+          "type": "template",
+          "desc": "需求背景、目标、范围与约束分析模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-002_需求分析报告模板.md"
+        },
+        {
+          "id": "GEN-003",
+          "name": "技术建议书模板",
+          "type": "template",
+          "desc": "技术方案与实施计划建议书模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-003_技术建议书模板.md"
+        },
+        {
+          "id": "GEN-004",
+          "name": "服务建议书模板",
+          "type": "template",
+          "desc": "服务范围、交付物与验收建议书模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-004_服务建议书模板.md"
+        },
+        {
+          "id": "GEN-005",
+          "name": "报价单模板",
+          "type": "template",
+          "desc": "服务项、人天与金额报价模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-005_报价单模板.md"
+        },
+        {
+          "id": "GEN-006",
+          "name": "项目实施方案模板",
+          "type": "template",
+          "desc": "实施组织、计划、风险与质量方案模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-006_项目实施方案模板.md"
+        },
+        {
+          "id": "GEN-007",
+          "name": "项目计划甘特图",
+          "type": "template",
+          "desc": "阶段任务、里程碑与依赖计划模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-007_项目计划甘特图.md"
+        },
+        {
+          "id": "GEN-008",
+          "name": "风险登记册",
+          "type": "template",
+          "desc": "风险识别、评级与应对措施登记表",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-008_风险登记册.md"
+        },
+        {
+          "id": "GEN-009",
+          "name": "会议纪要模板",
+          "type": "template",
+          "desc": "议题、结论与待办纪要模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-009_会议纪要模板.md"
+        },
+        {
+          "id": "GEN-010",
+          "name": "交付物清单模板",
+          "type": "template",
+          "desc": "交付物名称、形式与节点清单",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-010_交付物清单模板.md"
+        },
+        {
+          "id": "GEN-011",
+          "name": "验收报告模板",
+          "type": "template",
+          "desc": "验收范围、结果与签署报告模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-011_验收报告模板.md"
+        },
+        {
+          "id": "GEN-012",
+          "name": "培训方案模板",
+          "type": "template",
+          "desc": "培训对象、内容与考核方案模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-012_培训方案模板.md"
+        },
+        {
+          "id": "GEN-013",
+          "name": "运维移交清单",
+          "type": "template",
+          "desc": "运维资料、账号与流程移交清单",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-013_运维移交清单.md"
+        },
+        {
+          "id": "GEN-014",
+          "name": "TCO测算表",
+          "type": "template",
+          "desc": "硬件、软件、服务与运维成本测算表",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-014_TCO测算表.md"
+        },
+        {
+          "id": "GEN-015",
+          "name": "竞品对比表",
+          "type": "template",
+          "desc": "关键指标横向对比表",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-015_竞品对比表.md"
+        },
+        {
+          "id": "GEN-016",
+          "name": "售前FAQ",
+          "type": "template",
+          "desc": "常见技术问题与标准答复",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-016_售前FAQ.md"
+        },
+        {
+          "id": "GEN-017",
+          "name": "案例库模板",
+          "type": "template",
+          "desc": "行业案例结构化沉淀模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-017_案例库模板.md"
+        },
+        {
+          "id": "GEN-018",
+          "name": "项目复盘模板",
+          "type": "template",
+          "desc": "目标达成、问题与改进复盘模板",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-018_项目复盘模板.md"
+        },
+        {
+          "id": "GEN-019",
+          "name": "变更管理流程",
+          "type": "template",
+          "desc": "变更申请、评审与实施流程",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-019_变更管理流程.md"
+        },
+        {
+          "id": "GEN-020",
+          "name": "文档规范",
+          "type": "template",
+          "desc": "命名、版本与归档规范",
+          "scenes": [
+            "通用"
+          ],
+          "file": "data/battlepack/general/GEN-020_文档规范.md"
+        }
+      ]
+    }
+  ],
+  "total_count": 115,
+  "scene_index": {
+    "部署": [
+      "SOP-001",
+      "SOP-002",
+      "SOP-003",
+      "SOP-004",
+      "SOP-005",
+      "SOP-006",
+      "SOP-007",
+      "SOP-008",
+      "SOP-009",
+      "SOP-010",
+      "SOP-011",
+      "SOP-012",
+      "SOP-013",
+      "SOP-014",
+      "SOP-015",
+      "SOP-016",
+      "SOP-017",
+      "SOP-018",
+      "SOP-019",
+      "SOP-020",
+      "SOP-021",
+      "SOP-022",
+      "SOP-023",
+      "SOP-024",
+      "SOP-025",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "迁移": [
+      "MIG-001",
+      "MIG-002",
+      "MIG-003",
+      "MIG-004",
+      "MIG-005",
+      "MIG-006",
+      "MIG-007",
+      "MIG-008",
+      "MIG-009",
+      "MIG-010",
+      "MIG-011",
+      "MIG-012",
+      "MIG-013",
+      "MIG-014",
+      "MIG-015",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "调优": [
+      "TUNE-001",
+      "TUNE-002",
+      "TUNE-003",
+      "TUNE-004",
+      "TUNE-005",
+      "TUNE-006",
+      "TUNE-007",
+      "TUNE-008",
+      "TUNE-009",
+      "TUNE-010",
+      "TUNE-011",
+      "TUNE-012",
+      "TUNE-013",
+      "TUNE-014",
+      "TUNE-015",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "POC": [
+      "POC-001",
+      "POC-002",
+      "POC-003",
+      "POC-004",
+      "POC-005",
+      "POC-006",
+      "POC-007",
+      "POC-008",
+      "POC-009",
+      "POC-010",
+      "POC-011",
+      "POC-012",
+      "POC-013",
+      "POC-014",
+      "POC-015",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "运维": [
+      "OPS-001",
+      "OPS-002",
+      "OPS-003",
+      "OPS-004",
+      "OPS-005",
+      "OPS-006",
+      "OPS-007",
+      "OPS-008",
+      "OPS-009",
+      "OPS-010",
+      "OPS-011",
+      "OPS-012",
+      "OPS-013",
+      "OPS-014",
+      "OPS-015",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "知识库": [
+      "KB-001",
+      "KB-002",
+      "KB-003",
+      "KB-004",
+      "KB-005",
+      "KB-006",
+      "KB-007",
+      "KB-008",
+      "KB-009",
+      "KB-010",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ],
+    "通用": [
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020",
+      "GEN-001",
+      "GEN-002",
+      "GEN-003",
+      "GEN-004",
+      "GEN-005",
+      "GEN-006",
+      "GEN-007",
+      "GEN-008",
+      "GEN-009",
+      "GEN-010",
+      "GEN-011",
+      "GEN-012",
+      "GEN-013",
+      "GEN-014",
+      "GEN-015",
+      "GEN-016",
+      "GEN-017",
+      "GEN-018",
+      "GEN-019",
+      "GEN-020"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+# dependencies.yaml — Swarm Skill startup dependency check
+#
+# Agent reads this file in SKILL.md Workflow Step 0 (pre-flight).
+# Each entry is checked. Results are reported to the user, who decides go/no-go.
+
+skills:
+  - name: ascend-presales-recommend
+    source: local
+    required: false
+    purpose: 为方案角色提供模型与昇腾适配交叉验证；缺失时方案仍可生成，但会在报告中标注“适配未经清单校验”。
+
+tools:
+  - name: python3
+    required: true
+    purpose: 读取 data/quote_services.json 并执行确定性计价函数，缺失时无法生成可核对的报价明细。
+
+  - name: ascend-presales-quote
+    required: false
+    purpose: 本地 MCP 报价服务，用于把审核通过的明细导出为 Word 服务建议书或 Excel 报价单。

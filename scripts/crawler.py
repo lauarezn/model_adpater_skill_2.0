@@ -8,6 +8,7 @@
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -31,24 +32,63 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, 'data')
 os.makedirs(DATA_DIR, exist_ok=True)
 
+# 备选 User-Agent（当浏览器 UA 被 CloudWAF 拦截 418 时使用）
+CURL_UA = 'curl/8.0.1'
+CURL_HEADERS = {'User-Agent': CURL_UA}
+
 TIMEOUT = 30
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
                   '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 }
 
-# ============ 爬取链接 ============
-URLS = {
-    'vllm_ascend': 'https://docs.vllm.ai/projects/ascend/zh-cn/latest/user_guide/support_matrix/supported_models.html',
-    'vllm_omni': 'https://docs.vllm.ai/projects/vllm-omni/en/latest/models/supported_models/',
-    'sglang_ascend': 'https://docs.sglang.io/docs/hardware-platforms/ascend-npus/ascend_npu_support_models',
-    'gitcode_ai': 'https://ai.gitcode.com/models?ascendNative=true',
-    'ascend_sact': 'https://gitcode.com/org/Ascend-SACT/repos',
+# ============ 爬虫配置 ============
+# 数据源与 URL 由 data/crawler-config.json 维护（Admin 后台爬虫配置页可增删改）。
+CRAWLER_CONFIG_FILE = os.path.join(DATA_DIR, 'crawler-config.json')
+
+# 配置文件缺失或损坏时使用的默认数据源
+DEFAULT_SOURCES = [
+    # 昇腾模型适配清单唯一来源：昇腾模型生态门户（底层数据由 GitCode AI 模型接口提供）
+    {'key': 'ascend_model_ecosystem', 'name': 'Ascend Model Ecosystem',
+     'url': 'https://gitcode.com/ascend-model-ecosystem',
+     'enabled': True},
+    # 以下模型来源已停用，不再进入适配清单（保留配置便于后台按需恢复）
+    {'key': 'vllm_ascend', 'name': 'vLLM Ascend',
+     'url': 'https://docs.vllm.ai/projects/ascend/zh-cn/latest/user_guide/support_matrix/supported_models.html',
+     'enabled': False},
+    {'key': 'vllm_omni', 'name': 'vLLM Omni',
+     'url': 'https://docs.vllm.ai/projects/vllm-omni/en/latest/models/supported_models/',
+     'enabled': False},
+    {'key': 'sglang_ascend', 'name': 'SGLang Ascend',
+     'url': 'https://docs.sglang.io/docs/hardware-platforms/ascend-npus/ascend_npu_support_models',
+     'enabled': False},
+    {'key': 'gitcode_ai', 'name': 'GitCode AI',
+     'url': 'https://gitcode.com/channels/ascend-ecosystem',
+     'enabled': False},
+    {'key': 'ascend_sact', 'name': 'Ascend-SACT',
+     'url': 'https://gitcode.com/org/Ascend-SACT/repos',
+     'enabled': False},
     # 注意：GitCode 的 blob 页面会被 CloudWAF 拦截（HTTP 418），
     # 因此使用 raw.gitcode.com 的 raw 地址抓取，避免抓取返回空。
-    'mindspeed_mm': 'https://raw.gitcode.com/Ascend/MindSpeed-MM/raw/master/docs/zh/pytorch/supported_models.md',
-    'mindspeed_llm': 'https://raw.gitcode.com/Ascend/MindSpeed-LLM/raw/master/docs/zh/pytorch/models/supported_models.md',
-}
+    {'key': 'mindspeed_mm', 'name': 'MindSpeed-MM',
+     'url': 'https://raw.gitcode.com/Ascend/MindSpeed-MM/raw/master/docs/zh/pytorch/supported_models.md',
+     'enabled': True},
+    {'key': 'mindspeed_llm', 'name': 'MindSpeed-LLM',
+     'url': 'https://raw.gitcode.com/Ascend/MindSpeed-LLM/raw/master/docs/zh/pytorch/models/supported_models.md',
+     'enabled': True},
+]
+
+
+def load_crawler_sources():
+    """读取爬虫配置；文件不存在/格式异常时回退到默认数据源"""
+    try:
+        with open(CRAWLER_CONFIG_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        if isinstance(data, list) and data:
+            return [s for s in data if isinstance(s, dict) and s.get('key')]
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+    return [dict(s) for s in DEFAULT_SOURCES]
 
 
 def fetch_url(url, timeout=TIMEOUT):
@@ -66,15 +106,19 @@ def fetch_url(url, timeout=TIMEOUT):
 
 
 def fetch_url_quick(url, timeout=5):
-    """轻量版获取URL内容，仅1次重试，用于硬件提取等非关键步骤"""
-    for attempt in range(2):
+    """轻量版获取URL内容，最多3次重试。
+
+    浏览器 UA 被 CloudWAF 拦截（HTTP 418）时，自动用 curl/8.0.1 UA 重试。
+    DNS 解析失败时也会重试。"""
+    for attempt in range(3):
         try:
-            resp = requests.get(url, headers=HEADERS, timeout=timeout)
+            headers = CURL_HEADERS if attempt >= 1 else HEADERS
+            resp = requests.get(url, headers=headers, timeout=timeout)
             if resp.status_code == 200:
                 return resp.text
         except Exception:
             pass
-        if attempt == 0:
+        if attempt < 2:
             time.sleep(1)
     return None
 
@@ -239,8 +283,8 @@ def parse_vllm_omni(html):
                     'architecture': architecture,
                     'supportLevel': '✅ 已支持',
                     'framework': 'PyTorch',
-                    'minHardware': 'Atlas 800I A3',
-                    'recommendedHardware': 'Atlas 800T A3',
+                    'minHardware': '',
+                    'recommendedHardware': '',
                     'inferencePerf': '良',
                     'trainingPerf': '良',
                     'mindsporeSupport': '需迁移',
@@ -302,8 +346,8 @@ def parse_sglang_ascend(html):
                 'architecture': architecture,
                 'supportLevel': support_level,
                 'framework': 'PyTorch',
-                'minHardware': 'Atlas 800I A3',
-                'recommendedHardware': 'Atlas 800T A3',
+                'minHardware': '',
+                'recommendedHardware': '',
                 'inferencePerf': '良',
                 'trainingPerf': '良',
                 'mindsporeSupport': '需迁移',
@@ -356,28 +400,107 @@ def _extract_gitcode_from_html(html):
     return result
 
 
-def _fetch_gitcode_ai_projects():
-    """通过 GitCode AI 翻页接口抓取昇腾生态模型（替代 AtomGit 搜索 API）。
+GITCODE_AI_API = 'https://web-api.gitcode.com/aihub/api/v1/search/ai-projects'
+GITCODE_LABELS_API = 'https://web-api.gitcode.com/aihub/api/v1/search/llm-labels'
+GITCODE_AI_HOST = 'web-api.gitcode.com'
+# 复用连接，避免每页都重新建连/解析 DNS（该域名 DNS 偶发抖动）
+_GITCODE_AI_SESSION = requests.Session()
+_GITCODE_AI_SESSION.mount('https://', requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8))
 
-    真实接口来自前端 JS (web-api.gitcode.com/aihub/api/v1/search/ai-projects)，
-    匿名可调、支持翻页，per_page 上限 50。返回原始模型数据列表。
 
-    服务端在累计请求量达到阈值（约1万条 / 200页）后会触发长时间限流（HTTP 500）。
-    因此单次抓取默认限制在 200 页（约1万条）以内，稳定不触发限流，覆盖主流
-    昇腾模型；采用低并发(4)快抓 + 遇到 500 时暂停等待恢复 + 失败页补抓兜底。
+def _gitcode_ai_get(url, params, retries=4):
+    """请求 GitCode AI 接口：DNS 预解析 + 重试；500 时退避等待。
+    返回 (data, err)。
     """
     import socket
-    api = 'https://web-api.gitcode.com/aihub/api/v1/search/ai-projects'
-    api_host = 'web-api.gitcode.com'
+    headers = dict(HEADERS)
+    headers['Referer'] = 'https://ai.gitcode.com/models?ascendNative=true'
+    headers['Origin'] = 'https://ai.gitcode.com'
+
+    last_err = None
+    for attempt in range(retries):
+        try:
+            socket.getaddrinfo(GITCODE_AI_HOST, 443)
+        except Exception as dns_err:
+            last_err = dns_err
+            time.sleep(2 * (attempt + 1))
+            continue
+        try:
+            resp = _GITCODE_AI_SESSION.get(url, params=params, headers=headers, timeout=10)
+            if resp.status_code == 200:
+                return resp.json(), None
+            last_err = f"HTTP {resp.status_code}"
+            if resp.status_code == 500:
+                # 深分页越界或服务端限流：退避后重试
+                print(f"  ⏳ GitCode AI 接口返回 500，等待 {10 * (attempt + 1)}s 后重试 {attempt + 1}/{retries}")
+                time.sleep(10 * (attempt + 1))
+                continue
+        except Exception as exc:
+            last_err = exc
+        time.sleep(2 * (attempt + 1))
+    return None, last_err
+
+
+def _fetch_gitcode_ai_labels():
+    """获取 GitCode AI 模型标签（任务/协议/框架），供 full 模式分区使用。
+
+    接口失败时重试 3 轮，仍失败则读取 data/gitcode-ai-labels.json 缓存兜底，
+    避免 DNS 抖动导致 full 模式静默降级为 1 万条。
+    """
+    err = None
+    for attempt in range(3):
+        data, err = _gitcode_ai_get(GITCODE_LABELS_API, {'repo_type': 'model'})
+        if data:
+            tasks = []
+            for t in data.get('task') or []:
+                for c in (t.get('child_labels') or []):
+                    if c.get('code'):
+                        tasks.append(c['code'])
+            result = {'task': tasks}
+            for key in ('license', 'library'):
+                block = data.get(key) or {}
+                result[key] = [c['code'] for c in (block.get('child_labels') or []) if c.get('code')]
+            # 缓存一份，供接口不可用时兜底
+            try:
+                with open(os.path.join(DATA_DIR, 'gitcode-ai-labels.json'), 'w', encoding='utf-8') as f:
+                    json.dump(result, f, ensure_ascii=False)
+            except OSError:
+                pass
+            return result
+        time.sleep(5 * (attempt + 1))
+
+    cache_file = os.path.join(DATA_DIR, 'gitcode-ai-labels.json')
+    try:
+        with open(cache_file, 'r', encoding='utf-8') as f:
+            cached = json.load(f)
+        print("  ⚠ GitCode AI 标签接口不可用，使用本地缓存标签")
+        return cached
+    except (OSError, json.JSONDecodeError):
+        print(f"  ✗ GitCode AI 标签接口失败: {err}，full 模式降级为快速模式")
+        return {}
+
+
+def _fetch_gitcode_ai_projects(full=False):
+    """通过 GitCode AI 翻页接口抓取昇腾生态模型。
+
+    频道页 https://gitcode.com/channels/ascend-ecosystem 的列表数据即来自该接口
+    （ascendNative=true，total 约 2.85 万），匿名可调、支持翻页，per_page 上限 50。
+    页面本身被 CloudWAF 拦截（418），因此只走接口、不再解析 HTML。
+
+    接口为 ES 分页，offset 超过 1 万条（第 200 页）后固定返回 HTTP 500，
+    因此基础列表固定只抓前 200 页（约 1 万条）。
+
+    full=True 时再按 library（框架）/license（协议）/task（任务）标签分区补抓：
+    多数分片各自分页且小于 1 万条；个别超过 1 万条的分片只取前 1 万，剩余部分
+    由其他维度补齐。合并去重后可覆盖约 2 万条。没有打任何标签的仓库（约三成）
+    无法被该接口触达，仍抓不到。
+    """
     params = {
         'repo_type': 'model',
         'per_page': 50,
         'ascendNative': 'true',
         '__s': 'aihub',
     }
-    headers = dict(HEADERS)
-    headers['Referer'] = 'https://ai.gitcode.com/models?ascendNative=true'
-    headers['Origin'] = 'https://ai.gitcode.com'
 
     all_models = []
     seen_urls = set()
@@ -388,10 +511,11 @@ def _fetch_gitcode_ai_projects():
         nonlocal total
         if not data:
             return 0
-        total = data.get('total') or total
-        content = data.get('content') or []
+        # 只记录全量总数（首屏），分区页的 total 是该分片数量，不能覆盖
+        if total is None:
+            total = int(data.get('total') or 0)
         new_count = 0
-        for m in content:
+        for m in data.get('content') or []:
             url = m.get('web_url', '')
             if url and url not in seen_urls:
                 seen_urls.add(url)
@@ -399,32 +523,9 @@ def _fetch_gitcode_ai_projects():
                 new_count += 1
         return new_count
 
-    def _fetch_page(page):
-        """抓取单页：DNS 预解析 + 重试。遇到 500 限流时暂停 60s 等待恢复。
-        返回 (data, None) 或 (None, err)。
-        """
-        last_err = None
-        for attempt in range(4):
-            try:
-                socket.getaddrinfo(api_host, 443)
-            except Exception as dns_err:
-                last_err = dns_err
-                time.sleep(2 * (attempt + 1))
-                continue
-            try:
-                resp = requests.get(api, params={**params, 'page': page}, headers=headers, timeout=TIMEOUT)
-                if resp.status_code == 200:
-                    return resp.json(), None
-                last_err = f"HTTP {resp.status_code}"
-                if resp.status_code == 500:
-                    # 服务端限流：暂停较长时间让限流窗口过去再重试
-                    print(f"  ⏳ GitCode AI 第{page}页返回 500（限流），等待 60s 后重试 {attempt+1}/4")
-                    time.sleep(60)
-                    continue
-            except Exception as exc:
-                last_err = exc
-            time.sleep(2 * (attempt + 1))
-        return None, last_err
+    def _fetch_page(page, extra=None):
+        """抓取单页；extra 为分区标签条件。返回 (data, err)。"""
+        return _gitcode_ai_get(GITCODE_AI_API, {**params, **(extra or {}), 'page': page})
 
     # 第1页：获取总页数
     first, err = _fetch_page(1)
@@ -440,10 +541,10 @@ def _fetch_gitcode_ai_projects():
     _collect(first)
     print(f"  GitCode AI 第1页: 获取 {len(first.get('content') or [])} 条, 总页数 {page_count}, 总计 {first.get('total')}")
 
-    # 并发抓取其余页（4 个 worker）
+    # 并发抓取其余页（6 个 worker）
     pages = list(range(2, page_count + 1))
     failed_pages = []
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    with ThreadPoolExecutor(max_workers=6) as executor:
         future_map = {executor.submit(_fetch_page, p): p for p in pages}
         for future in as_completed(future_map):
             p = future_map[future]
@@ -466,24 +567,170 @@ def _fetch_gitcode_ai_projects():
         print(f"  GitCode AI 补抓第{fp}页: 获取 {len(data.get('content') or [])} 条, 新增 {n} 条, 总 {len(all_models)}")
         time.sleep(1)
 
+    def _crawl_slice(dim, code):
+        """抓取单个标签分片；成功（含空分片）返回 None，首页失败返回错误信息。"""
+        slice_first, serr = _fetch_page(1, {dim: code})
+        if slice_first is None:
+            return serr
+        slice_total = int(slice_first.get('total') or 0)
+        # 标签值无效时接口会忽略过滤条件，返回全量总数
+        if slice_total == 0 or (total and slice_total >= total):
+            return None
+        slice_pages = min(200, (slice_total + 49) // 50)
+        if slice_total > 10000:
+            print(f"    ⚠ {dim}={code} 共 {slice_total} 条，超过 1 万条上限，本次只取前 1 万")
+        _collect(slice_first)
+        failed_pages = []
+        if slice_pages > 1:
+            with ThreadPoolExecutor(max_workers=6) as executor:
+                futures = {
+                    executor.submit(_fetch_page, p, {dim: code}): p
+                    for p in range(2, slice_pages + 1)
+                }
+                for fut in as_completed(futures):
+                    p = futures[fut]
+                    data, ferr = fut.result()
+                    if data is None:
+                        failed_pages.append(p)
+                        continue
+                    _collect(data)
+        # 补抓失败页（DNS 抖动场景）
+        for p in failed_pages:
+            data, ferr = _fetch_page(p, {dim: code})
+            if data is None:
+                print(f"    ✗ {dim}={code} 补抓第{p}页仍失败: {ferr}")
+                continue
+            _collect(data)
+        print(f"    {dim}={code}: {slice_total} 条, 累计去重 {len(all_models)}")
+        return None
+
+    # 2) full 模式：按标签分区补抓前 1 万条之外的仓库
+    if full:
+        labels = _fetch_gitcode_ai_labels()
+        dims = [
+            ('library', labels.get('library') or []),
+            ('license', labels.get('license') or []),
+            ('task', labels.get('task') or []),
+        ]
+        failed_slices = []
+        for dim, codes in dims:
+            if not codes:
+                continue
+            print(f"  GitCode AI 分区补抓: {dim} 共 {len(codes)} 个标签")
+            for idx, code in enumerate(codes, 1):
+                err = _crawl_slice(dim, code)
+                if err:
+                    failed_slices.append((dim, code))
+                    print(f"    ✗ [{idx}/{len(codes)}] {dim}={code} 首页失败: {err}")
+
+        # 首页失败的分片统一二次重试（DNS 抖动通常几十秒内恢复）
+        if failed_slices:
+            print(f"  GitCode AI 分区补抓失败 {len(failed_slices)} 个标签，等待 15s 后重试")
+            time.sleep(15)
+            for dim, code in failed_slices:
+                err = _crawl_slice(dim, code)
+                if err:
+                    print(f"    ✗ {dim}={code} 重试仍失败: {err}")
+                else:
+                    print(f"    ✓ {dim}={code} 重试成功, 累计去重 {len(all_models)}")
+
     print(f"  GitCode AI (翻页接口): 共获取 {len(all_models)} 个模型, 总计 {total} 个")
     return all_models
 
 
-def parse_gitcode_ai(html=None):
+def _detect_framework_from_topics(topic_names):
+    """从 GitCode AI API 返回的 topic_names 中推断模型框架。
+
+    topic_names 是按活跃度排序的标签列表，从中检测框架相关的标签。
+    优先级：vLLM > PyTorch > Transformers > Diffusers > PyG > ...
+    """
+    if not topic_names:
+        return 'PyTorch'
+
+    # 收集所有标签名（小写）
+    names = []
+    for t in topic_names:
+        if isinstance(t, dict):
+            names.append(t.get('name', '').strip().lower())
+        elif isinstance(t, str):
+            names.append(t.strip().lower())
+
+    # 框架检测优先级（从高到低）
+    if 'vllm' in names:
+        return 'vLLM'
+    if 'sglang' in names:
+        return 'SGLang'
+    if 'diffusers' in names or 'diffusion' in names:
+        return 'Diffusers'
+    if 'pyg' in names:
+        return 'PyG'
+    if 'pytorch' in names or 'torch' in names:
+        return 'PyTorch'
+    if 'transformers' in names:
+        return 'Transformers'
+    if 'tensorflow' in names or 'tf' in names:
+        return 'TensorFlow'
+    if 'paddlepaddle' in names or 'paddle' in names:
+        return 'PaddlePaddle'
+    if 'onnx' in names:
+        return 'ONNX'
+    if 'mlx' in names:
+        return 'MLX'
+
+    # 默认
+    return 'PyTorch'
+
+
+def _detect_source_from_namespace(namespace_info, web_url, default_source):
+    """从 namespace 信息推断模型的实际来源。
+
+    根据命名空间/组织名映射为可读的来源标识。
+    """
+    ns_name = (namespace_info or {}).get('name', '').strip().lower()
+
+    # 已知组织映射
+    source_map = {
+        'ascend-sact': 'Ascend-SACT',
+        'ascend-tribe': 'Ascend Tribe',
+        'atomgit-ascend': 'Atomgit Ascend',
+        'ai4science': 'AI4Science',
+    }
+
+    for key, val in source_map.items():
+        if ns_name == key:
+            return val
+
+    # hf_mirrors 系列：来源为 HuggingFace Mirror
+    if ns_name.startswith('hf_mirrors'):
+        return 'HuggingFace Mirror'
+
+    # 其他个人/组织 namespace，直接使用 namespace 名
+    if ns_name:
+        return ns_name.replace('_', ' ').title()
+
+    return default_source
+
+
+def parse_gitcode_ai(html=None, full=False, source_label='GitCode AI'):
     """解析 GitCode AI 昇腾原生模型
 
-    优先通过 GitCode AI 翻页接口 (web-api.gitcode.com) 获取全部昇腾生态模型，
-    接口失败时回退到页面脱水数据解析（仅第1页约30个）。
+    只走 GitCode AI 翻页接口 (web-api.gitcode.com)：频道页面被 CloudWAF 拦截
+    返回 418，无法解析；html 参数仅为保持统一解析器签名而保留。
+    full=True 时按标签分区补抓（见 _fetch_gitcode_ai_projects）。
+    source_label 用于区分同一接口下的不同展示来源（如昇腾模型生态门户）。
+    接口失败时返回空列表。
 
-    两种数据源合并去重，以 web_url 为去重依据。
+    从 API 数据中推断的字段：
+    - framework: 从 topic_names 标签检测（vLLM/PyTorch/Diffusers 等）
+    - source: 从 namespace_info 映射实际来源（Ascend-SACT/Ascend Tribe 等）
+    - minHardware: 保持默认值 Atlas 800I A3（后续爬虫会从部署页面补充提取）
     """
     models = []
 
     # 1. 通过 GitCode AI 翻页接口获取数据（per_page=50，支持全量翻页）
     api_models = []
     try:
-        api_models = _fetch_gitcode_ai_projects()
+        api_models = _fetch_gitcode_ai_projects(full=full)
     except Exception as e:
         print(f"  ✗ GitCode AI 翻页接口请求失败: {e}")
 
@@ -522,7 +769,10 @@ def parse_gitcode_ai(html=None):
         elif isinstance(task, dict):
             task_name = task.get('name_en', '')
         download_count = m.get('download_count', 0)
+        param_size = (m.get('model_param_size') or '').strip()
         org_name = m.get('namespace_info', {}).get('name', '')
+        topic_names = m.get('topic_names', [])
+        namespace_info = m.get('namespace_info', {})
 
         category = 'LLM'
         if any(k in task_name for k in ['Audio', 'Speech', 'Voice']):
@@ -550,115 +800,203 @@ def parse_gitcode_ai(html=None):
         model_id = re.sub(r'[^a-z0-9]', '-', name.lower()).strip('-')
         model_id = re.sub(r'-+', '-', model_id)
 
+        # 从 API 数据推断 framework 和 source
+        detected_framework = _detect_framework_from_topics(topic_names)
+        detected_source = _detect_source_from_namespace(namespace_info, web_url, source_label)
+
         parsed_models.append({
             'id': model_id,
             'name': name,
             'category': category,
             'developer': developer,
-            'parameters': f'下载 {(download_count/1000):.1f}k' if download_count > 1000 else f'下载 {download_count}',
+            'parameters': param_size,
             'architecture': architecture,
             'supportLevel': '✅ 已支持',
-            'framework': 'PyTorch',
-            'minHardware': 'Atlas 800I A3',
-            'recommendedHardware': 'Atlas 800T A3',
+            'framework': detected_framework,
+            'minHardware': '',
+            'recommendedHardware': '',
             'inferencePerf': '良',
             'trainingPerf': '良',
             'mindsporeSupport': '支持' if developer in ['华为', '阿里云', '智谱AI', '百川智能', '上海AI实验室', '面壁智能', '深度求索'] else '需迁移',
             'cannVersion': '7.0+',
-            'notes': f'GitCode AI · 昇腾原生 · {web_url}',
+            'notes': f'{detected_source} · 昇腾原生 · 下载 {download_count} · {web_url}',
             'tags': tags,
             'docUrl': web_url,
-            'source': 'GitCode AI'
+            'source': detected_source
         })
 
     return parsed_models
 
-def parse_ascend_sact(html):
-    """解析 Ascend-SACT 组织仓库页面（支持翻页）"""
-    models = []
 
-    total_match = re.search(r'总计:\s*(\d+)', html)
-    total_count = int(total_match.group(1)) if total_match else 0
+def parse_ascend_model_ecosystem(html=None, full=False):
+    """解析昇腾模型生态门户（gitcode.com/ascend-model-ecosystem）
 
-    page_size = 20
-    total_pages = max(1, (total_count + page_size - 1) // page_size) if total_count > 0 else 1
+    门户的模型目录由 GitCode AI 模型接口提供，因此复用 GitCode AI 的抓取/解析
+    逻辑，仅把来源标记为 Ascend Model Ecosystem，便于适配清单区分数据来源。
+    """
+    return parse_gitcode_ai(html, full=full, source_label='Ascend Model Ecosystem')
 
-    print(f"  Ascend-SACT: 总计 {total_count} 个仓库, 共 {total_pages} 页")
+def _fetch_org_repos(org, per_page=100, max_pages=30):
+    """通过 AtomGit 公开 API 分页获取组织仓库（匿名可调）。
 
-    all_htmls = [html]
+    GitCode 组织页面（gitcode.com/org/...）会被 CloudWAF 拦截返回 418，
+    因此改用 api.gitcode.com/api/v5/orgs/{org}/repos，per_page 上限 100。
+    单页失败不影响后续页，失败页会在末尾统一补抓。
+    """
+    import socket
 
-    if total_pages > 1:
-        for page in range(2, total_pages + 1):
-            page_url = f'https://gitcode.com/org/Ascend-SACT/repos?page={page}'
-            page_html = fetch_url(page_url, timeout=15)
-            if page_html:
-                all_htmls.append(page_html)
-                print(f"  Ascend-SACT: 第{page}页 获取成功")
-            else:
-                print(f"  Ascend-SACT: 第{page}页 获取失败")
-            time.sleep(0.5)
+    api = f'https://api.gitcode.com/api/v5/orgs/{org}/repos'
+    headers = dict(HEADERS)
+    headers['Accept'] = 'application/json'
 
-    seen_names = set()
-    for page_html in all_htmls:
-        repo_matches = re.finditer(r'<a[^>]*href="/Ascend-SACT/([^"/]+)"[^>]*>([^<]+)</a>', page_html)
+    repos = []
+    seen = set()
+    failed_pages = []
 
-        for match in repo_matches:
+    def _fetch(page):
+        last_err = None
+        for attempt in range(4):
+            try:
+                socket.getaddrinfo('api.gitcode.com', 443)
+            except Exception as dns_err:
+                last_err = dns_err
+                time.sleep(2 * (attempt + 1))
+                continue
+            try:
+                resp = requests.get(api, params={'per_page': per_page, 'page': page},
+                                    headers=headers, timeout=TIMEOUT)
+                if resp.status_code == 200:
+                    return resp.json(), None
+                last_err = f"HTTP {resp.status_code}"
+            except Exception as exc:
+                last_err = exc
+            time.sleep(2 * (attempt + 1))
+        return None, last_err
+
+    page = 1
+    while page <= max_pages:
+        data, err = _fetch(page)
+        if data is None:
+            print(f"  ✗ {org} 第{page}页失败: {err}，稍后补抓")
+            failed_pages.append(page)
+            page += 1
+            continue
+        if not isinstance(data, list) or not data:
+            break
+        for repo in data:
+            name = (repo.get('name') or '').strip()
+            if name and name not in seen:
+                seen.add(name)
+                repos.append(repo)
+        print(f"  {org} 第{page}页: 获取 {len(data)} 个仓库, 累计 {len(repos)}")
+        if len(data) < per_page:
+            break
+        page += 1
+        time.sleep(0.2)
+
+    for p in failed_pages:
+        data, err = _fetch(p)
+        if data is None:
+            print(f"  ✗ {org} 补抓第{p}页仍失败: {err}")
+            continue
+        for repo in data or []:
+            name = (repo.get('name') or '').strip()
+            if name and name not in seen:
+                seen.add(name)
+                repos.append(repo)
+        print(f"  {org} 补抓第{p}页: 累计 {len(repos)}")
+
+    return repos
+
+
+def parse_ascend_sact(html=None):
+    """解析 Ascend-SACT 组织仓库
+
+    优先走 AtomGit 公开 API（组织页面被 CloudWAF 拦截），
+    接口失败时才回退到 HTML 页面解析。
+    """
+    repos = []  # [(repo_name, repo_url)]
+
+    api_repos = []
+    try:
+        api_repos = _fetch_org_repos('Ascend-SACT')
+    except Exception as e:
+        print(f"  ✗ Ascend-SACT 接口请求失败: {e}")
+
+    if api_repos:
+        print(f"  Ascend-SACT: 接口获取 {len(api_repos)} 个仓库")
+        for repo in api_repos:
+            repo_name = (repo.get('name') or '').strip()
+            if not repo_name:
+                continue
+            repo_url = repo.get('html_url') or f'https://gitcode.com/Ascend-SACT/{repo_name}'
+            repos.append((repo_name, repo_url))
+    elif html:
+        print("  Ascend-SACT: 接口不可用，回退到页面解析")
+        for match in re.finditer(r'<a[^>]*href="/Ascend-SACT/([^"/]+)"[^>]*>([^<]+)</a>', html):
             repo_name = match.group(1).strip()
-            if not repo_name or repo_name in seen_names:
-                continue
-            seen_names.add(repo_name)
+            if repo_name:
+                repos.append((repo_name, f'https://gitcode.com/Ascend-SACT/{repo_name}'))
 
-            if repo_name in ['Ascend-SACT-README', '.github'] or 'docker' in repo_name or 'benchmark' in repo_name:
-                continue
+    models = []
+    seen_names = set()
 
-            name = repo_name.replace('-', ' ').replace('_', ' ')
+    for repo_name, repo_url in repos:
+        if repo_name in seen_names:
+            continue
+        seen_names.add(repo_name)
 
-            category = 'LLM'
-            if any(k in name for k in ['VL', 'Vision', 'Image', 'OCR', 'Diffusion', 'SD']):
-                category = '多模态'
-            elif any(k in name for k in ['Audio', 'Voice', 'Speech', 'ASR', 'TTS']):
-                category = '语音'
-            elif any(k in name for k in ['Embedding', 'Reranker']):
-                category = '嵌入/排序'
-            elif any(k in name for k in ['Coder', 'Code']):
-                category = '代码'
-            elif any(k in name for k in ['Timer', 'Forecast', 'Time']):
-                category = '时序'
-            elif any(k in name for k in ['Fold', 'Science', 'Chem']):
-                category = '科学计算'
+        if repo_name in ['Ascend-SACT-README', '.github'] or 'docker' in repo_name or 'benchmark' in repo_name:
+            continue
 
-            developer = _detect_developer(name)
-            if developer == '社区':
-                developer = '华为'
+        name = repo_name.replace('-', ' ').replace('_', ' ')
 
-            architecture = _detect_architecture(name)
-            tags = _detect_tags(name, category, architecture)
+        category = 'LLM'
+        if any(k in name for k in ['VL', 'Vision', 'Image', 'OCR', 'Diffusion', 'SD']):
+            category = '多模态'
+        elif any(k in name for k in ['Audio', 'Voice', 'Speech', 'ASR', 'TTS']):
+            category = '语音'
+        elif any(k in name for k in ['Embedding', 'Reranker']):
+            category = '嵌入/排序'
+        elif any(k in name for k in ['Coder', 'Code']):
+            category = '代码'
+        elif any(k in name for k in ['Timer', 'Forecast', 'Time']):
+            category = '时序'
+        elif any(k in name for k in ['Fold', 'Science', 'Chem']):
+            category = '科学计算'
 
-            model_id = re.sub(r'[^a-z0-9]', '-', repo_name.lower()).strip('-')
-            model_id = re.sub(r'-+', '-', model_id)
+        developer = _detect_developer(name)
+        if developer == '社区':
+            developer = '华为'
 
-            doc_url = f'https://gitcode.com/Ascend-SACT/{repo_name}'
+        architecture = _detect_architecture(name)
+        tags = _detect_tags(name, category, architecture)
 
-            models.append({
-                'id': model_id,
-                'name': repo_name,
-                'category': category,
-                'developer': developer,
-                'parameters': '',
-                'architecture': architecture,
-                'supportLevel': '✅ 已支持',
-                'framework': 'PyTorch',
-                'minHardware': 'Atlas 800I A3',
-                'recommendedHardware': 'Atlas 800T A3',
-                'inferencePerf': '良',
-                'trainingPerf': '良',
-                'mindsporeSupport': '支持',
-                'cannVersion': '7.0+',
-                'notes': f'Ascend-SACT · {doc_url}',
-                'tags': tags,
-                'docUrl': doc_url,
-                'source': 'Ascend-SACT'
-            })
+        model_id = re.sub(r'[^a-z0-9]', '-', repo_name.lower()).strip('-')
+        model_id = re.sub(r'-+', '-', model_id)
+
+        doc_url = repo_url
+
+        models.append({
+            'id': model_id,
+            'name': repo_name,
+            'category': category,
+            'developer': developer,
+            'parameters': '',
+            'architecture': architecture,
+            'supportLevel': '✅ 已支持',
+            'framework': 'PyTorch',
+            'minHardware': '',
+            'recommendedHardware': '',
+            'inferencePerf': '良',
+            'trainingPerf': '良',
+            'mindsporeSupport': '支持',
+            'cannVersion': '7.0+',
+            'notes': f'Ascend-SACT · {doc_url}',
+            'tags': tags,
+            'docUrl': doc_url,
+            'source': 'Ascend-SACT'
+        })
 
     return models
 
@@ -1060,6 +1398,147 @@ def _parse_deploy_hardware(hardware_text):
     return text if text else 'Atlas 800I A3'
 
 
+# ============ GitCode vLLM Ascend Markdown 解析 ============
+
+GITCODE_V4_API = 'https://api.gitcode.com/api/v4/projects/gh_mirrors%2Fvl%2Fvllm-ascend'
+GITCODE_V4_HOST = 'api.gitcode.com'
+GITCODE_V4_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                  '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Origin': 'https://gitcode.com',
+    'Referer': 'https://gitcode.com/',
+}
+
+
+def _gitcode_v4_get(path, retries=4):
+    import socket
+    last_err = None
+    for attempt in range(retries):
+        try:
+            socket.getaddrinfo(GITCODE_V4_HOST, 443)
+        except Exception as dns_err:
+            last_err = dns_err
+            time.sleep(2 * (attempt + 1))
+            continue
+        try:
+            url = f'{GITCODE_V4_API}{path}'
+            resp = requests.get(url, headers=GITCODE_V4_HEADERS, timeout=15)
+            if resp.status_code == 200:
+                return resp
+            if resp.status_code == 429:
+                # 限流：退避 30s 后重试
+                print(f'    ⏳ API 限流 (429)，等待 30s 后重试 {attempt + 1}/{retries}')
+                time.sleep(30)
+                last_err = 'HTTP 429'
+                continue
+            last_err = f'HTTP {resp.status_code}'
+        except Exception as exc:
+            last_err = exc
+        time.sleep(2 * (attempt + 1))
+    return None
+
+
+def _extract_hardware_from_markdown_table(text):
+    hardware_entries = []
+    lines = text.split('\n')
+    in_table = False
+    header_idx = -1
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith('|') and stripped.endswith('|'):
+            cells = [c.strip() for c in stripped.strip('|').split('|')]
+            for i, cell in enumerate(cells):
+                if 'hardware' in cell.lower() or '硬件' in cell:
+                    header_idx = i
+                    in_table = True
+            if in_table:
+                continue
+            if in_table and header_idx >= 0 and header_idx < len(cells):
+                hw = cells[header_idx]
+                if hw and hw != '-':
+                    hardware_entries.append(hw)
+        else:
+            if in_table:
+                break
+    return hardware_entries
+
+
+def _gitcode_get_md(basename):
+    path = f'/repository/files/docs%2Fsource%2Ftutorials%2Fmodels%2F{basename}/raw?ref=main'
+    resp = _gitcode_v4_get(path)
+    if resp is None:
+        return None
+    return resp.text
+
+
+def parse_vllm_ascend_gitcode(html=None, full=False):
+    models = []
+    tree_path = '/repository/tree?path=docs/source/tutorials/models&per_page=100'
+    resp = _gitcode_v4_get(tree_path)
+    if resp is None:
+        print('  ✗ GitCode API V4 目录列表获取失败')
+        return []
+
+    items = resp.json()
+    md_files = [it['name'] for it in items if it.get('type') == 'blob' and it['name'].endswith('.md') and it['name'] != 'index.md']
+    print(f'  GitCode models 目录: 共 {len(md_files)} 个 .md 文件')
+
+    for i, fname in enumerate(md_files, 1):
+        print(f'  [{i}/{len(md_files)}] 解析 {fname}...')
+        content = _gitcode_get_md(fname)
+        if not content:
+            print(f'    ✗ 读取失败')
+            continue
+
+        base_name = fname[:-3]
+        title_match = re.search(r'^#\s+(.+)$', content, re.MULTILINE)
+        display_name = title_match.group(1).strip() if title_match else base_name
+
+        hw_entries = _extract_hardware_from_markdown_table(content)
+        if not hw_entries:
+            print(f'    - 无硬件需求表，跳过')
+            continue
+
+        for hw in hw_entries:
+            deploy_hw = _parse_deploy_hardware(hw)
+            model_name = base_name
+            variant_match = re.match(r'^(\S+?)(?:\s*[\(（].+?[\)）])?$', display_name)
+            if variant_match:
+                model_name = variant_match.group(1)
+
+            developer = _detect_developer(model_name)
+            architecture = _detect_architecture(model_name)
+            tags = _detect_tags(model_name, 'LLM', architecture)
+
+            model_id = re.sub(r'[^a-z0-9]', '-', model_name.lower()).strip('-')
+            model_id = re.sub(r'-+', '-', model_id)
+
+            models.append({
+                'id': model_id,
+                'name': model_name,
+                'displayName': display_name,
+                'category': 'LLM',
+                'developer': developer,
+                'parameters': '',
+                'architecture': architecture,
+                'supportLevel': '✅ 已支持',
+                'framework': 'vLLM',
+                'minHardware': deploy_hw,
+                'recommendedHardware': deploy_hw,
+                'inferencePerf': '优',
+                'trainingPerf': '良',
+                'mindsporeSupport': '需迁移',
+                'cannVersion': '8.0+',
+                'notes': f'vLLM Ascend GitCode · 硬件: {hw}',
+                'tags': tags,
+                'docUrl': f'https://gitcode.com/gh_mirrors/vl/vllm-ascend/blob/main/docs/source/tutorials/models/{fname}',
+                'source': 'vLLM Ascend GitCode'
+            })
+
+    print(f'  GitCode vLLM Ascend: 共解析 {len(models)} 个模型')
+    return models
+
+
 def _detect_developer(name):
     """根据模型名称检测开发者"""
     dev_map = {
@@ -1143,6 +1622,330 @@ def _detect_tags(name, category, architecture):
     return tags
 
 
+def _detect_doc_type(doc_url, timeout=10, model_name=None):
+    """通过爬取页面实际内容判断文档类型。
+
+    类型定义：
+      'deploy' — 部署文档：包含部署指导、环境准备、容器创建、硬件配置等
+      'intro'  — 模型介绍：模型架构、评测、使用说明等（无部署指导内容）
+      'quant'  — 量化说明：W8A8、W4A8、INT8 等量化权重说明
+      ''       — 无法确定（留空，前端按兼容逻辑处理）
+
+    判断策略（按优先级）：
+      1. 页面 Title 关键词判断
+      2. AI 生成简介关键词判断
+      3. 页面标签栏（tags/徽章）关键词判断
+      4. 页面内容关键词权重打分
+
+    Args:
+        doc_url: 页面 URL
+        timeout: 请求超时（秒）
+        model_name: 保留参数，不使用（由页面内容决定）
+
+    Returns:
+        文档类型字符串：'deploy', 'intro', 'quant', ''
+    """
+    if not doc_url:
+        return ''
+
+    # 尝试获取页面内容（自动处理 WAF 418 拦截，重试时换 curl UA）
+    try:
+        html = fetch_url_quick(doc_url, timeout=timeout)
+        if not html:
+            return ''
+    except Exception:
+        return ''
+
+    try:
+        soup = BeautifulSoup(html, 'html.parser')
+        title = (soup.title.string or '') if soup.title else ''
+        title_text = title.strip()
+        page_text = soup.get_text(separator=' ', strip=True)
+
+        # ----- 策略1：检查页面 Title -----
+        # Title 中包含 AI 生成简介时，按简介内容判断
+        # 量化关键词优先级高于部署关键词（如"降低 W4A8 量化场景的资源占用"应归为 quant）
+        if '此简介由AI生成' in title_text:
+            if any(kw in title_text for kw in ['量化', 'W4A8', 'W8A8', 'INT8', 'INT4']):
+                return 'quant'
+            if any(kw in title_text for kw in ['部署指导', '部署指南', '环境准备',
+                                                '容器', '推理服务', '微调', '全参微调',
+                                                '性能优化', '服务化', 'Docker镜像']):
+                return 'deploy'
+            # 只有 "模型介绍" 而无部署/量化关键词
+            if any(kw in title_text for kw in ['模型介绍', '模型文件']):
+                return 'intro'
+            # 含 "部署" 单字时进一步判断（排除"降低量化场景的资源占用"这种误判）
+            if '部署' in title_text:
+                return 'deploy'
+
+        # ----- 策略2：检查页面标签/徽章区域 -----
+        tags_section = soup.find_all(['span', 'a', 'div'], class_=re.compile(r'tag|label|badge|topic|Topic'))
+        tag_texts = ' '.join(t.get_text(strip=True) for t in tags_section)
+
+        has_deploy_tag = any(kw in tag_texts for kw in ['Deployment', '部署', 'Inference', '推理', 'Serving'])
+        has_quant_tag = any(kw in tag_texts for kw in ['Quantization', '量化', 'W8A8', 'W4A8', 'INT8', 'INT4'])
+        has_intro_only = 'Model Introduction' in tag_texts and not has_deploy_tag and not has_quant_tag
+
+        # 仅含 "Model Introduction" 标签且内容中无部署/量化关键词 → intro
+        if has_intro_only:
+            deploy_content_check = any(kw in page_text for kw in [
+                '部署指导', '部署指南', '环境准备', '硬件配置', 'Docker',
+                '容器', '推理服务', '启动参数', '性能基线',
+            ])
+            quant_content_check = any(kw in page_text for kw in [
+                '量化说明', '量化格式', '量化权重', 'W8A8', 'W4A8',
+            ])
+            if not deploy_content_check and not quant_content_check:
+                return 'intro'
+
+        # ----- 策略3：页面内容关键词加权打分 -----
+        deploy_score = 0
+        intro_score = 0
+        quant_score = 0
+
+        # 部署文档关键词（权重高），词频加权
+        deploy_kw = {
+            '部署指导': 20, '部署指南': 20, '环境准备': 15, '硬件配置': 12,
+            '快速开始': 5, '启动服务': 10, '推理服务': 12, '容器': 10,
+            'Docker': 10, 'docker': 10, '镜像': 8, '启动参数': 10,
+            '服务框架': 10, '端口': 5, '配置文件': 7,
+            '全参微调': 10, '微调任务': 8, '推理任务': 10,
+            '性能基线': 8, '性能测试': 8, '延迟测试': 6, '性能优化': 8,
+            '模型路径': 6, '权重目录': 6, '交付目录': 8,
+            'NPU': 6, 'npu': 6, 'Ascend': 4,
+            '部署配置': 12, '部署流程': 12, '部署步骤': 12,
+            '环境': 4, '适配': 4, '推理': 4, '优化': 3,
+            # 用户补充规则：docker run + vllm serve → 部署文档
+            'docker run': 25, 'vllm serve': 25,
+            # 用户补充规则：python3 inference.py / python inference.py → 适配文档
+            'python3 inference.py': 18, 'python inference.py': 18,
+        }
+        # 模型介绍关键词
+        intro_kw = {
+            '模型介绍': 15, 'Introduction': 8, '模型架构': 10, 'Architecture': 8,
+            '评测结果': 10, 'Evaluation': 8, 'Benchmark': 5,
+            '模型信息': 10, '训练数据': 8, 'Pretraining': 6,
+            '技术报告': 8, '引用': 4, 'Citation': 4,
+            'Model Card': 10, '模型卡片': 10,
+            '下载模型': 6, '权重文件': 5, '模型文件': 5,
+            '模型总参': 8, '激活参数': 8, '总参数': 6,
+        }
+        # 量化说明关键词
+        quant_kw = {
+            '量化说明': 20, '量化格式': 15, '量化权重': 15, '权重量化': 12,
+            '激活量化': 12, '量化参数': 12, '量化配置': 12,
+            'W8A8': 15, 'W4A8': 15, 'W4A16': 12, 'INT8': 10, 'INT4': 10,
+            'W8A16': 10, 'FP8': 8, 'BF16': 4,
+            'per-channel': 8, 'per-tensor': 8, 'per-token': 8,
+            'symmetric': 6, 'asymmetric': 6, '非对称': 8,
+            'ModelSlim': 10, 'quant_model': 10,
+            '量化场景': 8, '量化': 5,
+        }
+
+        for kw, score in deploy_kw.items():
+            if kw in page_text:
+                deploy_score += score
+        for kw, score in intro_kw.items():
+            if kw in page_text:
+                intro_score += score
+        for kw, score in quant_kw.items():
+            if kw in page_text:
+                quant_score += score
+
+        # 取最高分
+        max_score = max(deploy_score, intro_score, quant_score)
+
+        # 用户补充规则：链接中仅有 msmodelslim（无部署/介绍内容）→ 量化
+        if 'msmodelslim' in page_text and deploy_score < 10 and intro_score < 5:
+            return 'quant'
+
+        if max_score < 15:  # 分数过低，无法判断
+            return ''
+
+        if quant_score == max_score and quant_score >= 18:
+            return 'quant'
+        if deploy_score == max_score and deploy_score >= 18:
+            return 'deploy'
+        if intro_score == max_score and intro_score >= 15:
+            return 'intro'
+
+        # 平局或不确定时：检查 Title 辅助判断
+        if any(kw in title_text for kw in ['部署指导', '部署指南', '部署']):
+            return 'deploy'
+        if any(kw in title_text for kw in ['量化', 'W8A8', 'W4A8']):
+            return 'quant'
+
+        return ''
+
+    except Exception:
+        return ''
+
+
+# ============ 仓库 README 硬件信息提取（repo-reader 方法）============
+# GitCode 网页（gitcode.com/...）被 CloudWAF 拦截返回 418，
+# 但 raw.gitcode.com 的 raw 地址可正常读取 README.md。
+# 该通道作为硬件信息提取的首选通道，失败时才回退到网页解析。
+
+_README_HOST = 'raw.gitcode.com'
+
+
+def _repo_path_from_url(doc_url):
+    """从 GitCode 仓库/文档链接中提取 owner/repo。
+
+    支持：
+      https://gitcode.com/{owner}/{repo}
+      https://gitcode.com/{owner}/{repo}/tree/main/...
+      https://ai.gitcode.com/{owner}/{repo}
+      https://raw.gitcode.com/{owner}/{repo}/raw/main/README.md
+    """
+    if not doc_url:
+        return None
+    m = re.match(r'https?://(?:raw\.|ai\.)?gitcode\.com/([^/]+)/([^/?#]+)', doc_url)
+    if not m:
+        return None
+    owner, repo = m.group(1), m.group(2)
+    if owner in ('channels', 'org', 'explore', 'search', 'gh_mirrors'):
+        return None
+    return f'{owner}/{repo}'
+
+
+def _fetch_repo_readme(doc_url, timeout=8, retries=3):
+    """按 repo-reader 方法读取仓库 README.md（走 raw.gitcode.com）。
+
+    依次尝试 main / master 分支，带 DNS 预解析与重试。
+    返回 README 文本；仓库无 README 或全部失败时返回 None。
+    """
+    repo_path = _repo_path_from_url(doc_url)
+    if not repo_path:
+        return None
+
+    import socket
+    for branch in ('main', 'master'):
+        url = f'https://{_README_HOST}/{repo_path}/raw/{branch}/README.md'
+        for attempt in range(retries):
+            try:
+                socket.getaddrinfo(_README_HOST, 443)
+            except Exception:
+                time.sleep(2 * (attempt + 1))
+                continue
+            try:
+                resp = requests.get(url, headers=HEADERS, timeout=timeout)
+                if resp.status_code == 200 and resp.text.strip():
+                    return resp.text
+                if resp.status_code == 404:
+                    break  # 该分支无 README，换下一个分支
+            except Exception:
+                pass
+            time.sleep(1)
+    return None
+
+
+def _clean_hw_text(val):
+    """清洗从 Markdown 表格/字段取到的硬件文本：合并空白、去残留标记、限长。"""
+    if not val:
+        return None
+    val = re.sub(r'\s+', ' ', str(val)).strip().strip('|').strip()
+    # 表格粘连（如 "Atlas 800T A3hostname卡型Ascend"）时截断到首个产品名
+    for marker in ('hostname', 'Hostname', '卡型', '卡数', '镜像'):
+        idx = val.find(marker)
+        if idx > 0:
+            val = val[:idx].strip()
+    if len(val) > 100:
+        val = val[:100].rstrip() + '…'
+    return val or None
+
+
+def _extract_hardware_from_readme(md):
+    """从 README Markdown 中提取硬件部署要求。
+
+    只认结构化字段（硬件章节内的表格、"适配硬件：xxx" 这类显式字段），
+    避免从正文随机抓取 "Ascend ..." 造成脏值；无法确定时返回 None。
+    """
+    if not md:
+        return None
+
+    lines = md.split('\n')
+
+    # 1) 定位硬件章节标题（## 2. 环境与硬件 / ### 2.1 硬件环境 / ## Hardware）
+    section_start = None
+    section_level = None
+    for i, line in enumerate(lines):
+        m = re.match(r'^(#{1,6})\s*(.+)$', line.strip())
+        if m and re.search(r'(硬件|hardware)', m.group(2), re.I):
+            section_start = i + 1
+            section_level = len(m.group(1))
+            break
+
+    def _table_rows(block):
+        rows = []
+        for l in block:
+            s = l.strip()
+            if s.startswith('|') and s.endswith('|'):
+                rows.append([c.strip() for c in s.strip('|').split('|')])
+        return rows
+
+    def _hw_field_value(cells):
+        """形如 | 适配硬件 | Ascend 910 系列（Ascend910_9382 / A3） |"""
+        if len(cells) < 2:
+            return None
+        key = cells[0].strip('*` ')
+        if re.search(r'(适配硬件|支持硬件|硬件要求|硬件设备|运行设备|卡型|卡类型|^硬件$)', key, re.I):
+            val = cells[1].strip('*` ')
+            if val and val not in ('-', '—', 'N/A', 'NA', '') \
+                    and val not in ('说明', '描述', '备注', '项目', '参数', '要求', '版本', '实测值'):
+                return _clean_hw_text(val)
+        return None
+
+    if section_start is not None:
+        block = []
+        for l in lines[section_start:]:
+            m = re.match(r'^(#{1,6})\s+', l.strip())
+            if m and len(m.group(1)) <= section_level:
+                break
+            block.append(l)
+
+        rows = _table_rows(block)
+        for cells in rows:
+            val = _hw_field_value(cells)
+            if val:
+                return val
+
+        # 形如 | A3 | Ascend910C | Atlas 800I A3 | 8 卡默认 |
+        atlas_products, ascend_chips = [], []
+        for cells in rows:
+            joined = ' '.join(cells)
+            if not re.search(r'(Atlas|Ascend\s*9|A2|A3)', joined):
+                continue
+            for c in cells:
+                if 'Atlas' in c and c not in atlas_products:
+                    atlas_products.append(c)
+                elif re.search(r'Ascend\s*9', c) and c not in ascend_chips:
+                    ascend_chips.append(c)
+        # 优先产品名（Atlas 800I A3），没有时退回芯片型号
+        if atlas_products:
+            return _clean_hw_text(' / '.join(atlas_products[:2]))
+        if ascend_chips:
+            return _clean_hw_text(' / '.join(ascend_chips[:2]))
+
+    # 2) 全文档表格扫描：硬件字段可能出现在没有"硬件"标题的表格里
+    #    （如"推理环境准备"章节的 | 硬件 | Atlas 800I A3 |）
+    for line in lines:
+        s = line.strip()
+        if s.startswith('|') and s.endswith('|'):
+            val = _hw_field_value([c.strip() for c in s.strip('|').split('|')])
+            if val:
+                return val
+
+    # 3) 全文回退：只认显式硬件字段，避免误抓正文
+    m = re.search(r'(?:适配硬件|支持硬件|硬件要求|硬件设备)[：:]\s*([^\n|]{2,60})', md)
+    if m:
+        val = m.group(1).strip()
+        if val:
+            return _clean_hw_text(val)
+    return None
+
+
 def _extract_hardware_from_deploy_page(doc_url):
     """从模型部署页面中提取硬件设备信息
 
@@ -1156,6 +1959,11 @@ def _extract_hardware_from_deploy_page(doc_url):
 
     这些字段通常以表格或列表形式出现在部署指南中。
 
+    由于 GitCode 页面被 CloudWAF 拦截（418），提取顺序为：
+    1. 走 raw.gitcode.com 读取仓库 README.md，解析其中的硬件表格/字段（首选，稳定可用）
+    2. 回退：原始 doc_url 网页解析
+    3. 回退：gitcode.com 的 raw 地址
+
     Args:
         doc_url: 模型部署页面 URL
 
@@ -1166,10 +1974,29 @@ def _extract_hardware_from_deploy_page(doc_url):
         return None
 
     try:
-        # 使用轻量版获取（更少重试、更短超时），避免 DNS 不稳定导致长时间卡住
+        # 首选：repo-reader 方法（raw.gitcode.com 读取 README.md）
+        # README 能拿到时以它为准（解析不到就返回 None），不再进入网页解析，
+        # 避免把 Markdown 当 HTML 解析而抓出正文噪声。
+        readme = _fetch_repo_readme(doc_url)
+        if readme:
+            return _extract_hardware_from_readme(readme)
+
+        # GitCode 仓库页被 CloudWAF 拦截（418），README 拿不到时直接放弃。
+        # 旧的正则策略会在正文里随机抓 "Ascend..." 产生脏值，不再使用。
+        if _repo_path_from_url(doc_url):
+            return None
+
+        # 回退：网页解析（仅非 GitCode 仓库的数据源，如 docs.vllm.ai）
         html = fetch_url_quick(doc_url, timeout=5)
+
         if not html:
             return None
+
+        # 回退路径可能拿到 raw Markdown（如 gitcode raw 地址可用时），
+        # 此时按 Markdown 表格解析，不能用 HTML 正则策略（会从正文抓出脏值）。
+        head = html[:400].lower()
+        if '<html' not in head and '<table' not in head and '<div' not in head:
+            return _extract_hardware_from_readme(html)
 
         soup = BeautifulSoup(html, 'html.parser')
 
@@ -1250,8 +2077,12 @@ def _extract_hardware_from_deploy_page(doc_url):
         return None
 
 
-def merge_models(all_source_models, no_dedup_sources=None):
-    """合并多个来源的模型，去重（可指定某些来源不做去重）"""
+def merge_models(all_source_models, no_dedup_sources=None, dedupe=True):
+    """合并多个来源的模型。
+
+    dedupe=False 时不做模型名去重，所有抓取到的记录原样保留（适配清单当前使用此模式）；
+    dedupe=True 时按模型名去重，no_dedup_sources 中的来源除外。
+    """
     if no_dedup_sources is None:
         no_dedup_sources = set()
 
@@ -1261,8 +2092,8 @@ def merge_models(all_source_models, no_dedup_sources=None):
     for models in all_source_models:
         for m in models:
             source = m.get('source', '')
-            if source in no_dedup_sources:
-                # 指定来源不做去重，全部保留
+            if not dedupe or source in no_dedup_sources:
+                # 不做去重，全部保留
                 merged.append(m)
             else:
                 # 其他来源按名称去重
@@ -1278,26 +2109,9 @@ def merge_models(all_source_models, no_dedup_sources=None):
 
 # ============ 保留性增量合并（不覆盖手工整理结果） ============
 # 背景：后台/定时爬取若全量覆盖 models.json、models-lite.json，
-# 会把人工整理过的变体合并（name 改基础名 + displayName 保留原名）全部重置。
-# 因此爬取后以现有已整理文件为基线做“保留性”合并：
+# 会把人工整理过的记录全部重置。因此爬取后以现有已整理文件为基线做“保留性”合并：
 #   - 已存在条目（按 id+source 匹配）保留手工整理的 name/displayName，仅更新其他字段；
-#   - 新增条目按变体合并模式处理（name 改基础名 + displayName 保留原名）。
-
-# 复刻前端 js/models.js 的 VAR_TOKEN / VAR_SUFFIX_RE（变体后缀剥离规则）
-_VAR_TOKEN = r'ascend|npu|a2|a3|atlas[a-z0-9]*|w8a8|w4a8|w4a16|w4a8c8|w8a8c8|w8a16|a8w8|a8w4|mxfp8|fp8|bf16|fp16|int8|int4|quantized|awq|gptq|gs|c8|orangepi|20\d{6}'
-_VAR_SUFFIX_RE = re.compile(
-    r'(?:-(' + _VAR_TOKEN + r'))(?:-(' + _VAR_TOKEN
-    + r'|deployment|model|infer|single|mtp|pd|per-channel|[a-z0-9]+))*$',
-    re.IGNORECASE
-)
-
-
-def _variant_base_name(name):
-    """尽力而为地剥离变体后缀得到基础名（与前端 baseDisplayName 一致）。
-    注意：只能覆盖 -Ascend/-A2/-w8a8 这类规则化后缀；语义映射
-    （如 GLM5→GLM-5、DeepSeekOCR2→DeepSeek-OCR-2）无法自动复现，
-    这类仍需人工通过后台整理。"""
-    return re.sub(_VAR_SUFFIX_RE, '', str(name)).strip()
+#   - 新增条目保持后端返回的原始模型名，不做变体名归一化（如 -w8a8 后缀原样保留）。
 
 
 def _load_baseline():
@@ -1355,12 +2169,7 @@ def merge_crawled_with_baseline(merged_models):
             if old != m:
                 updated += 1
         else:
-            # 新增：应用变体合并（name 改基础名 + displayName 保留原名）
-            orig = m.get('name', '')
-            base = _variant_base_name(orig)
-            if base and base != orig:
-                m['displayName'] = orig
-                m['name'] = base
+            # 新增：保持后端返回的原始模型名（含变体后缀），不做名称归一化
             added += 1
         result.append(m)
     print(f"  保留基线条目: {kept}（其中字段更新 {updated}），新增条目: {added}")
@@ -1369,136 +2178,169 @@ def merge_crawled_with_baseline(merged_models):
 
 # ============ 主函数 ============
 
-def crawl_all():
-    """爬取所有链接并保存数据"""
+# 数据源 key → 解析函数。新增数据源时需选用这里已支持的 key。
+PARSERS = {
+    'ascend_model_ecosystem': parse_ascend_model_ecosystem,
+    'vllm_ascend': parse_vllm_ascend,
+    'vllm_ascend_gitcode': parse_vllm_ascend_gitcode,
+    'vllm_omni': parse_vllm_omni,
+    'sglang_ascend': parse_sglang_ascend,
+    'gitcode_ai': parse_gitcode_ai,
+    'ascend_sact': parse_ascend_sact,
+    'mindspeed_mm': parse_mindspeed_mm,
+    'mindspeed_llm': parse_mindspeed_llm,
+}
+
+# 参与模型清单合并的推理/适配类数据源（训练类数据源单独写入 train-models.json）
+# 适配清单现在只收录昇腾模型生态门户的模型。
+MODEL_SOURCE_KEYS = ['ascend_model_ecosystem']
+
+# 这些数据源走各自的后端接口抓取，页面本身被 CloudWAF 拦截（HTTP 418），无需再抓 HTML
+API_ONLY_SOURCES = {'ascend_model_ecosystem', 'gitcode_ai', 'ascend_sact', 'vllm_ascend_gitcode'}
+
+
+def crawl_all(full=False, source_keys=None):
+    """按 data/crawler-config.json 的配置爬取数据源并保存数据
+
+    full=True 时 GitCode AI 走分区补抓（约 2 万条），耗时和请求量显著增加；
+    默认快速模式只抓前 200 页（约 1 万条），适合每日定时任务。
+
+    source_keys: 可选，指定只爬取的数据源 key 列表；为 None 时爬取所有启用的数据源。
+    """
     crawl_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     results = {}
 
-    print(f"=== 开始爬取 ({crawl_time}) ===")
+    sources = load_crawler_sources()
+    if source_keys is not None:
+        source_keys_set = set(source_keys)
+        sources = [s for s in sources if s.get('key') in source_keys_set]
+    print(f"=== 开始爬取 ({crawl_time})，共 {len(sources)} 个数据源 ===")
 
-    # 1. 爬取 vLLM Ascend
-    print("\n[1/7] 爬取 vLLM Ascend 支持矩阵...")
-    html = fetch_url(URLS['vllm_ascend'])
-    if html:
-        models = parse_vllm_ascend(html)
-        results['vllm_ascend'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['vllm_ascend'] = []
-        print("  ✗ 爬取失败")
+    for i, src in enumerate(sources, 1):
+        key = src.get('key', '')
+        name = src.get('name') or key
+        url = src.get('url', '')
 
-    # 2. 爬取 vLLM Omni
-    print("\n[2/7] 爬取 vLLM Omni 支持模型...")
-    html = fetch_url(URLS['vllm_omni'])
-    if html:
-        models = parse_vllm_omni(html)
-        results['vllm_omni'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['vllm_omni'] = []
-        print("  ✗ 爬取失败")
+        if not src.get('enabled', True):
+            print(f"\n[{i}/{len(sources)}] 跳过 {name}（已停用）")
+            continue
 
-    # 3. 爬取 SGLang Ascend
-    print("\n[3/7] 爬取 SGLang Ascend 支持模型...")
-    html = fetch_url(URLS['sglang_ascend'])
-    if html:
-        models = parse_sglang_ascend(html)
-        results['sglang_ascend'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['sglang_ascend'] = []
-        print("  ✗ 爬取失败")
+        parser = PARSERS.get(key)
+        if not parser:
+            print(f"\n[{i}/{len(sources)}] 跳过 {name}（不支持的解析器: {key}）")
+            results[key] = []
+            continue
 
-    # 4. 爬取 GitCode AI（通过 AtomGit 公开 API）
-    print("\n[4/7] 爬取 GitCode AI 昇腾原生模型...")
-    models = parse_gitcode_ai()
-    results['gitcode_ai'] = models
-    print(f"  ✓ 解析到 {len(models)} 个模型")
+        print(f"\n[{i}/{len(sources)}] 爬取 {name}...")
+        if key in API_ONLY_SOURCES:
+            # 接口型数据源：页面被 CloudWAF 拦截，直接走后端 API
+            html = None
+            if key in ('ascend_model_ecosystem', 'gitcode_ai'):
+                models = parser(None, full=full)
+            else:
+                models = parser(html)
+        else:
+            html = fetch_url(url) if url else None
+            models = parser(html) if html else []
 
-    # 5. 爬取 Ascend-SACT
-    print("\n[5/7] 爬取 Ascend-SACT 组织仓库...")
-    html = fetch_url(URLS['ascend_sact'])
-    if html:
-        models = parse_ascend_sact(html)
-        results['ascend_sact'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['ascend_sact'] = []
-        print("  ✗ 爬取失败")
-
-    # 6. 爬取 MindSpeed-MM
-    print("\n[6/7] 爬取 MindSpeed-MM 训练模型...")
-    html = fetch_url(URLS['mindspeed_mm'])
-    if html:
-        models = parse_mindspeed_mm(html)
-        results['mindspeed_mm'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['mindspeed_mm'] = []
-        print("  ✗ 爬取失败")
-
-    # 7. 爬取 MindSpeed-LLM
-    print("\n[7/7] 爬取 MindSpeed-LLM 训练模型...")
-    html = fetch_url(URLS['mindspeed_llm'])
-    if html:
-        models = parse_mindspeed_llm(html)
-        results['mindspeed_llm'] = models
-        print(f"  ✓ 解析到 {len(models)} 个模型")
-    else:
-        results['mindspeed_llm'] = []
-        print("  ✗ 爬取失败")
+        results[key] = models
+        if models:
+            print(f"  ✓ 解析到 {len(models)} 个模型")
+        else:
+            print("  ✗ 爬取失败或未解析到数据")
 
     # 合并模型清单数据
     print("\n=== 合并数据 ===")
-    all_model_sources = [
-        results['vllm_ascend'],
-        results['vllm_omni'],
-        results['sglang_ascend'],
-        results['gitcode_ai'],
-        results['ascend_sact'],
-    ]
-    merged_models = merge_models(all_model_sources, no_dedup_sources=set())
+    all_model_sources = [results.get(k, []) for k in MODEL_SOURCE_KEYS]
+    # 适配清单不做模型名去重：同一模型的不同仓库/变体全部保留
+    merged_models = merge_models(all_model_sources, dedupe=False)
     print(f"模型清单合并后: {len(merged_models)} 个模型")
 
     # 对缺少硬件信息的模型，尝试从部署页面提取硬件设备信息
     # 部署页面中可能包含：运行设备、硬件设备、设备、运行环境等字段
-    # 限制最多提取 30 个模型，避免 DNS 不稳定导致爬虫超时
-    print("\n=== 从部署页面提取硬件信息 ===")
-    hw_extracted_count = 0
-    hw_max_attempts = 30
-    hw_skip_domains = set()  # 记录 DNS 解析失败的域名，后续跳过
-    for m in merged_models:
-        if hw_extracted_count >= hw_max_attempts:
-            print(f"  已达到最大提取数量限制 ({hw_max_attempts})，跳过剩余模型")
-            break
-        # 只对缺少 minHardware 或 minHardware 为默认值的模型尝试提取
-        current_hw = m.get('minHardware', '')
-        if not current_hw or current_hw in ['Atlas 800I A3', 'Atlas 800T A3', '']:
+    # 由于 GitCode 页面被 CloudWAF 拦截，探测成功率较低。
+    # 提取成功则更新 minHardware/recommendedHardware 为实际硬件名；
+    # 提取不到或页面不可达则保持空值（不写默认值）。
+    #
+    # 探测顺序：优先探测 docType 已知为 deploy 的模型（部署页面更可能有硬件信息），
+    # 然后再探测其他有 docUrl 的模型，逐批进行直到达到探测上限。
+    # 每批内按 docUrl 域名去重，避免同一域名失败后重复尝试。
+    if full:
+        print("\n=== 从部署页面提取硬件信息（full 模式跳过）===")
+    else:
+        print("\n=== 从部署页面提取硬件信息 ===")
+        hw_extracted_count = 0
+        hw_attempts = 0
+        # 动态上限：模型数量 1 万以下用 200，以上用 100；可用 CRAWLER_HW_MAX_ATTEMPTS 覆盖（批量补齐时调大）
+        hw_max_attempts = int(os.environ.get(
+            'CRAWLER_HW_MAX_ATTEMPTS', 200 if len(merged_models) < 10000 else 100))
+        from urllib.parse import urlparse
+        hw_skip_domains = set()
+
+        # 按优先级排序：先探测已有 docType 的模型
+        hw_candidates = sorted(
+            [m for m in merged_models if m.get('docUrl') and not m.get('minHardware')],
+            key=lambda m: (0 if m.get('docType') else 1, m.get('name', ''))
+        )
+
+        for m in hw_candidates:
+            if hw_attempts >= hw_max_attempts:
+                print(f"  已达到最大探测数量限制 ({hw_max_attempts})，跳过剩余模型")
+                break
+
             doc_url = m.get('docUrl', '')
-            if doc_url:
-                # 跳过已知 DNS 解析失败的域名
-                from urllib.parse import urlparse
-                domain = urlparse(doc_url).netloc
-                if domain in hw_skip_domains:
-                    continue
-                extracted_hw = _extract_hardware_from_deploy_page(doc_url)
-                if extracted_hw:
-                    m['minHardware'] = extracted_hw
-                    m['recommendedHardware'] = extracted_hw
-                    hw_extracted_count += 1
-                    print(f"  ✓ {m.get('name', '')}: {extracted_hw}")
-                else:
-                    # 如果提取失败且是 DNS 错误，记录域名
-                    pass
-    print(f"从部署页面提取硬件信息: {hw_extracted_count} 个模型")
+            # 跳过已知 DNS 解析失败的域名
+            domain = urlparse(doc_url).netloc
+            if domain in hw_skip_domains:
+                continue
+
+            hw_attempts += 1
+            extracted_hw = _clean_hw_text(_extract_hardware_from_deploy_page(doc_url))
+            if extracted_hw:
+                m['minHardware'] = extracted_hw
+                m['recommendedHardware'] = extracted_hw
+                hw_extracted_count += 1
+                print(f"  ✓ {m.get('name', '')}: {extracted_hw}")
+
+        print(f"从部署页面提取硬件信息: 成功 {hw_extracted_count} 个（尝试 {hw_attempts} 个）")
 
     # 与现有已整理数据做保留性合并（不覆盖人工的变体合并/displayName）
     print("\n=== 与现有已整理数据合并（保留手工整理结果） ===")
     merged_models = merge_crawled_with_baseline(merged_models)
     print(f"合并后模型数: {len(merged_models)} 个")
 
-    # 保存模型清单数据
+    # 补充/更新 docType（通过爬取页面内容判断）
+    print("\n=== 补充文档类型（docType）===")
+    doc_type_updated = 0
+    doc_type_attempts = 0
+    doc_type_max = 200  # 限制探测数量，避免爬虫超时
+    for m in merged_models:
+        existing_doc_type = m.get('docType', '')
+        if existing_doc_type:
+            continue
+        if doc_type_attempts >= doc_type_max:
+            print(f"  已达到最大探测数量限制 ({doc_type_max})，跳过剩余模型")
+            break
+        doc_url = m.get('docUrl', '')
+        if not doc_url:
+            continue
+        doc_type_attempts += 1
+        detected = _detect_doc_type(doc_url)
+        if detected:
+            m['docType'] = detected
+            doc_type_updated += 1
+    print(f"文档类型已补充: {doc_type_updated} 个模型（尝试 {doc_type_attempts} 个）")
+
+    # 保存模型清单数据（先备份旧文件，避免异常覆盖）
     models_file = os.path.join(DATA_DIR, 'models.json')
+    if os.path.exists(models_file):
+        backup_dir = os.path.join(DATA_DIR, 'backups')
+        os.makedirs(backup_dir, exist_ok=True)
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        try:
+            shutil.copy2(models_file, os.path.join(backup_dir, f'{stamp}_models.json'))
+        except OSError as exc:
+            print(f"  ⚠ 备份 models.json 失败: {exc}")
     with open(models_file, 'w', encoding='utf-8') as f:
         json.dump(merged_models, f, ensure_ascii=False, indent=2)
     print(f"已保存: {models_file}")
@@ -1525,6 +2367,7 @@ def crawl_all():
             'notes': m.get('notes', ''),
             'tags': m.get('tags', []),
             'docUrl': m.get('docUrl', ''),
+            'docType': m.get('docType', ''),
             'source': m.get('source', '')
         })
 
@@ -1534,30 +2377,23 @@ def crawl_all():
     print(f"已保存: {lite_file}")
 
     # 保存训练模型清单数据
-    train_models = results['mindspeed_mm'] + results['mindspeed_llm']
+    train_models = results.get('mindspeed_mm', []) + results.get('mindspeed_llm', [])
     train_file = os.path.join(DATA_DIR, 'train-models.json')
     with open(train_file, 'w', encoding='utf-8') as f:
         json.dump({
             'models': train_models,
             'crawl_time': crawl_time,
             'total': len(train_models),
-            'mm_count': len(results['mindspeed_mm']),
-            'llm_count': len(results['mindspeed_llm'])
+            'mm_count': len(results.get('mindspeed_mm', [])),
+            'llm_count': len(results.get('mindspeed_llm', []))
         }, f, ensure_ascii=False, indent=2)
     print(f"已保存: {train_file} ({len(train_models)} 个训练模型)")
 
     # 保存爬取状态
     status = {
         'crawl_time': crawl_time,
-        'sources': {
-            'vllm_ascend': len(results['vllm_ascend']),
-            'vllm_omni': len(results['vllm_omni']),
-            'sglang_ascend': len(results['sglang_ascend']),
-            'gitcode_ai': len(results['gitcode_ai']),
-            'ascend_sact': len(results['ascend_sact']),
-            'mindspeed_mm': len(results['mindspeed_mm']),
-            'mindspeed_llm': len(results['mindspeed_llm']),
-        },
+        'mode': 'full' if full else 'fast',
+        'sources': {k: len(v) for k, v in results.items()},
         'total_models': len(merged_models),
         'total_train_models': len(train_models)
     }
@@ -1575,4 +2411,17 @@ def crawl_all():
 
 
 if __name__ == '__main__':
-    crawl_all()
+    full = '--full' in sys.argv or os.environ.get('CRAWLER_FULL') == '1'
+    # 解析 --sources 参数：--sources key1,key2 或 --sources key1 --sources key2
+    source_keys = None
+    if '--sources' in sys.argv:
+        idx = sys.argv.index('--sources')
+        source_keys = []
+        for val in sys.argv[idx + 1:]:
+            if val.startswith('-'):
+                break
+            source_keys.extend(v.strip() for v in val.split(',') if v.strip())
+        source_keys = source_keys or None
+    elif os.environ.get('CRAWLER_SOURCES'):
+        source_keys = [k.strip() for k in os.environ['CRAWLER_SOURCES'].split(',') if k.strip()]
+    crawl_all(full=full, source_keys=source_keys)

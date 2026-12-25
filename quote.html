@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI使能服务报价器</title>
   <link rel="stylesheet" href="css/style.css">
+  <!-- 认证模块：同步加载并在页面脚本执行前安装 fetch 拦截器。
+       报价器的 /admin/api/quote/* 接口要求 member+ 登录，
+       必须确保页面内任何 fetch（含加载时立即发起的 config）都携带 Bearer token。 -->
+  <script src="js/auth.js"></script>
+  <script>
+    if (window.Auth) { Auth.init(); }
+  </script>
   <script>
     // 全局主题：与 index.html 共用 localStorage('dl-theme')，保证跳转后颜色一致
     (function () {
@@ -107,8 +114,7 @@
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 
     .result-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    .result-table th, .result-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--color-border); }
-    .result-table th {
+    .result-table th, .result-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--color-border); }    .result-table th {
       color: var(--color-text-tertiary);
       font-weight: 500;
       font-size: 0.76rem;
@@ -120,6 +126,14 @@
     .result-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
     .result-table .total-row td { font-weight: 700; background: var(--color-bg-secondary); border-top: 2px solid var(--color-border); }
     .table-scroll { overflow-x: auto; }
+
+    /* 版本切换 Tab */
+    .vt-btn { padding: 6px 16px; border: 1px solid var(--color-border); background: var(--color-bg-secondary); cursor: pointer; font-size: 0.84rem; color: var(--color-text-secondary); border-radius: 0; }
+    .vt-btn:first-child { border-radius: 6px 0 0 6px; }
+    .vt-btn:last-child { border-radius: 0 6px 6px 0; }
+    .vt-btn.vt-active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); font-weight: 600; }
+    .vt-btn + .vt-btn { border-left: none; }
+    .lite-note { font-size: 0.82rem; color: var(--color-warning); margin-top: 6px; }
 
     .summary-box {
       margin-top: 16px;
@@ -150,9 +164,36 @@
     .plan-content code { background: var(--color-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
     .plan-content pre { background: var(--color-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; }
 
+    /* 服务项实施内容与交付物 */
+    .item-detail { border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: var(--color-bg-secondary); }
+    .item-detail .id-head { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; margin-bottom: 6px; }
+    .item-detail .id-body { font-size: 0.82rem; color: var(--color-text-secondary); line-height: 1.65; }
+    .item-detail .id-body ul { margin: 2px 0 0 18px; }
+
     .status-msg { margin-top: 10px; font-size: 0.85rem; }
     .status-msg.error { color: var(--color-error); }
     .status-msg.ok { color: var(--color-success); }
+
+    /* 专家模式执行过程 */
+    .swarm-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .swarm-phase { padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 0.78rem; color: var(--color-text-secondary); background: var(--color-bg-secondary); }
+    .swarm-phase .ps-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .swarm-phase .ps-state { font-weight: 400; color: var(--color-text-tertiary); }
+    .swarm-phase .ps-summary { margin-top: 6px; line-height: 1.6; }
+    .swarm-phase .ps-line { display: flex; gap: 4px; }
+    .swarm-phase.running { border-color: var(--color-primary); }
+    .swarm-phase.running .ps-head { color: var(--color-primary); }
+    .swarm-phase.done { border-color: var(--color-success); }
+    .swarm-phase.done .ps-head { color: var(--color-success); }
+    .swarm-analysis { border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: var(--color-bg-secondary); font-size: 0.82rem; line-height: 1.8; }
+    .swarm-analysis h4 { margin: 0 0 6px; font-size: 0.86rem; }
+    .swarm-analysis .sa-line { color: var(--color-text-secondary); }
+    .swarm-analysis .sa-label { font-weight: 600; color: var(--color-text-primary); margin-right: 4px; }
+    .swarm-logs { max-height: 260px; overflow-y: auto; background: var(--color-bg-secondary); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.7; }
+    .swarm-log { display: flex; gap: 8px; }
+    .swarm-log .t { color: var(--color-text-tertiary); white-space: nowrap; }
+    .swarm-log.phase .m { color: var(--color-primary); font-weight: 600; }
+    .swarm-log.error .m { color: var(--color-error); }
 
     .config-toggle {
       background: none; border: none; color: var(--color-primary);
@@ -193,6 +234,10 @@
       .quote-sheet .qs-meta { margin-bottom: 18px; font-size: 0.9rem; line-height: 1.9; }
       .quote-sheet .qs-total { text-align: right; font-size: 1.1rem; font-weight: 700; margin-top: 16px; }
       .quote-sheet .qs-cn { text-align: right; margin-top: 6px; }
+      .quote-sheet .qs-detail { margin-top: 20px; }
+      .quote-sheet .qs-detail h3 { font-size: 1rem; margin: 0 0 8px; }
+      .quote-sheet .qs-detail .d-item { border: 1px solid #999; padding: 8px 10px; margin-bottom: 8px; page-break-inside: avoid; font-size: 0.8rem; line-height: 1.6; }
+      .quote-sheet .qs-detail .d-item b { display: block; margin-bottom: 3px; }
       .quote-sheet .qs-note { margin-top: 30px; font-size: 0.75rem; color: #666; }
       .no-print { display: none !important; }
     }
@@ -240,6 +285,7 @@
         </div>
         <div class="form-item" style="margin-top:14px;">
           <label>客户需求描述 <span class="hint">描述业务场景、模型、规模、环境等</span></label>
+          <div class="presales-banner" id="presalesBanner" style="display:none;margin-bottom:8px;"></div>
           <textarea id="requirement" class="in-orange" placeholder="例如：客户需要部署 DeepSeek-R1 满血版用于智能问答，要求搭建 RAG 知识库和前端界面，并提供模型性能调优与一年维护升级，环境为 8 卡昇腾集群。"></textarea>
         </div>
         <!-- 需求文件导入 -->
@@ -254,8 +300,18 @@
         </div>
         <div class="btn-row">
           <button class="btn" id="generateBtn" onclick="generateQuote()">🤖 AI 生成报价</button>
+          <button class="btn secondary" id="swarmBtn" onclick="generateQuoteSwarm()">🧠 专家模式（多角色）</button>
           <span class="status-msg" id="genMsg"></span>
         </div>
+      </div>
+
+      <!-- 专家模式执行过程 -->
+      <div class="calc-block" id="swarmPanel" style="display:none;">
+        <h3>🧠 专家模式执行过程 <span class="sub" id="swarmHint"></span></h3>
+        <div class="swarm-phases" id="swarmPhases"></div>
+        <div class="swarm-analysis" id="swarmAnalysis" style="display:none;"></div>
+        <div class="swarm-logs" id="swarmLogs"></div>
+        <div id="swarmAudit" style="margin-top:14px;font-size:0.86rem;"></div>
       </div>
 
       <!-- 报价结果 -->
@@ -273,13 +329,23 @@
           <div id="planContent" class="plan-content" style="display:none;"></div>
         </div>
 
-        <div class="table-scroll" style="margin-top:16px;">
+        <!-- 版本切换 Tab -->
+        <div id="versionTabs" style="display:none; margin-top:14px;">
+          <button class="vt-btn vt-active" data-v="full" onclick="switchVersion('full')">📋 完整版（预算充足）</button>
+          <button class="vt-btn" data-v="lite" onclick="switchVersion('lite')">⚡ 轻量版（预算受限）</button>
+        </div>
+
+        <div class="table-scroll" style="margin-top:12px;">
           <table class="result-table" id="quoteTable">
             <thead>
               <tr><th>编码</th><th>服务项</th><th class="num">人天</th><th class="num">单价(元)</th><th class="num">金额(元)</th></tr>
             </thead>
             <tbody></tbody>
           </table>
+        </div>
+        <div id="itemDetailBlock" style="margin-top:18px;">
+          <h4 style="margin:0 0 10px;">📦 服务项实施内容与交付物</h4>
+          <div id="itemDetails"></div>
         </div>
         <div class="btn-row" style="margin-top:16px;">
           <!-- 生成报价单 / 保存到历史 已隐藏：报价单默认自动保存到后端管理页 -->
@@ -324,6 +390,7 @@
       <thead><tr><th>序号</th><th>服务编码</th><th>服务项</th><th>人天</th><th>单价(元)</th><th>金额(元)</th></tr></thead>
       <tbody></tbody>
     </table>
+    <div class="qs-detail" id="qsDetails"></div>
     <div class="qs-total" id="qsTotal"></div>
     <div class="qs-cn" id="qsCn"></div>
     <div class="qs-note" id="qsNote">注：本报价单由 AI 使能服务报价器自动生成，仅供售前参考，最终价格以正式合同为准。</div>
@@ -454,11 +521,17 @@
             plan: res.data.plan || '',
             model: res.data.model || null,
             summary: res.data.summary || '',
+            scaleNote: res.data.scale_note || '',
             items: res.data.items,
             total_days: res.data.total_days,
             total_amount: res.data.total_amount,
             total_amount_cn: res.data.total_amount_cn,
-            price_per_day: res.data.price_per_day
+            price_per_day: res.data.price_per_day,
+            lite_items: res.data.lite_items || [],
+            lite_days: res.data.lite_days || 0,
+            lite_amount: res.data.lite_amount || 0,
+            lite_amount_cn: res.data.lite_amount_cn || '',
+            lite_note: res.data.lite_note || ''
           };
           renderQuote(currentQuote);
           $('resultBlock').style.display = '';
@@ -571,6 +644,7 @@
       renderPlan(q);
       $('summaryBox').innerHTML =
         '<div><b>方案说明：</b>' + (q.summary || '（无）') + '</div>' +
+        (q.scaleNote ? '<div style="margin-top:6px;color:var(--color-text-secondary)">ℹ ' + escHtml(q.scaleNote) + '</div>' : '') +
         '<div style="margin-top:10px">人天合计：<b>' + q.total_days + '</b> 人天 &nbsp;·&nbsp; 报价合计：<span class="total-amount">¥ ' + fmtNum(q.total_amount) + '</span></div>';
 
       var tbody = $('quoteTable').querySelector('tbody');
@@ -591,6 +665,98 @@
         '<td class="num">' + fmtNum(q.total_amount) + '</td>' +
         '</tr>';
       tbody.innerHTML = html;
+      renderItemDetails(q.items);
+    }
+
+    function renderQuote(q) {
+      renderPlan(q);
+      currentQuote = q;
+      renderVersionTab(q);
+      renderVersionTable(q, 'full');
+    }
+
+    function renderVersionTab(q) {
+      var hasLite = q.lite_items && q.lite_items.length > 0;
+      if (hasLite) {
+        $('versionTabs').style.display = '';
+        $('versionTabs').querySelectorAll('.vt-btn').forEach(function (b) {
+          b.classList.toggle('vt-active', b.dataset.v === 'full');
+        });
+        var noteEl = $('liteNote');
+        if (!noteEl) {
+          noteEl = document.createElement('div');
+          noteEl.id = 'liteNote';
+          noteEl.className = 'lite-note';
+          $('versionTabs').after(noteEl);
+        }
+        noteEl.style.display = '';
+        noteEl.textContent = '💡 ' + (q.lite_note || '预算受限场景推荐轻量版');
+      } else {
+        $('versionTabs').style.display = 'none';
+        var oldNote = $('liteNote');
+        if (oldNote) oldNote.style.display = 'none';
+      }
+    }
+
+    function switchVersion(v) {
+      $('versionTabs').querySelectorAll('.vt-btn').forEach(function (b) {
+        b.classList.toggle('vt-active', b.dataset.v === v);
+      });
+      renderVersionTable(currentQuote, v);
+    }
+
+    function renderVersionTable(q, v) {
+      var isLite = (v === 'lite');
+      var items = isLite ? (q.lite_items || []) : q.items;
+      var days = isLite ? (q.lite_days || 0) : q.total_days;
+      var amount = isLite ? (q.lite_amount || 0) : q.total_amount;
+      var amountCn = isLite ? (q.lite_amount_cn || '') : q.total_amount_cn;
+
+      $('summaryBox').innerHTML =
+        '<div><b>方案说明：</b>' + (q.summary || '（无）') + '</div>' +
+        (q.scaleNote ? '<div style="margin-top:6px;color:var(--color-text-secondary)">ℹ ' + escHtml(q.scaleNote) + '</div>' : '') +
+        (isLite ? '<div style="margin-top:4px;color:var(--color-warning)">⚡ 轻量版</div>' : '') +
+        '<div style="margin-top:10px">人天合计：<b>' + days + '</b> 人天  ·  报价合计：<span class="total-amount">¥ ' + fmtNum(amount) + '</span>' +
+        (amountCn ? '（' + amountCn + '）' : '') + '</div>';
+
+      var tbody = $('quoteTable').querySelector('tbody');
+      var html = '';
+      (items || []).forEach(function (it) {
+        html += '<tr>' +
+          '<td>' + it.code + '</td>' +
+          '<td>' + it.name + '</td>' +
+          '<td class="num">' + it.days + '</td>' +
+          '<td class="num">' + fmtNum(it.price_per_day) + '</td>' +
+          '<td class="num">' + fmtNum(it.amount) + '</td>' +
+          '</tr>';
+      });
+      html += '<tr class="total-row">' +
+        '<td colspan="2">合计</td>' +
+        '<td class="num">' + days + '</td>' +
+        '<td class="num">—</td>' +
+        '<td class="num">' + fmtNum(amount) + '</td>' +
+        '</tr>';
+      tbody.innerHTML = html;
+      renderItemDetails(items);
+    }
+
+    // 每个服务项的实施内容与交付物
+    function renderItemDetails(items) {
+      var box = $('itemDetails');
+      if (!items || !items.length) { box.innerHTML = ''; return; }
+      box.innerHTML = items.map(function (it) {
+        var dels = (it.deliverables || []).map(function (d) {
+          return '<li>' + escHtml(d) + '</li>';
+        }).join('');
+        return '<div class="item-detail">' +
+          '<div class="id-head"><b>' + escHtml(it.code) + ' · ' + escHtml(it.name) + '</b>' +
+          '<span>' + it.days + ' 人天</span></div>' +
+          '<div class="id-body">' +
+          '<div><b>实施内容：</b>' + escHtml(it.implementation || '（未提供）') + '</div>' +
+          '<div style="margin-top:4px"><b>交付物：</b>' +
+          (dels ? ('<ul>' + dels + '</ul>') : '（未提供）') + '</div>' +
+          '</div></div>';
+      }).join('');
     }
 
     // ============ 报价单 ============
@@ -624,8 +790,19 @@
       $('qsMeta').innerHTML =
         '<div>客户名称：<b>' + (currentQuote.customer || '（未填写）') + '</b></div>' +
         '<div>报价日期：' + todayStr() + '</div>' +
-        '<div>服务范围：' + currentQuote.requirement + '</div>';
+        '<div>服务范围：' + currentQuote.requirement + '</div>' +
+        (currentQuote.summary ? '<div>方案说明：' + escHtml(currentQuote.summary) + '</div>' : '');
       renderSheetRows($('qsTable').querySelector('tbody'), true);
+      $('qsDetails').innerHTML = '<h3>服务项实施内容与交付物</h3>' +
+        (currentQuote.items || []).map(function (it) {
+          var dels = (it.deliverables || []).map(function (d) {
+            return '<div>· ' + escHtml(d) + '</div>';
+          }).join('');
+          return '<div class="d-item"><b>' + escHtml(it.code) + ' · ' + escHtml(it.name) +
+            '（' + it.days + ' 人天）</b>' +
+            '<div>实施内容：' + escHtml(it.implementation || '（未提供）') + '</div>' +
+            '<div>交付物：' + (dels || '（未提供）') + '</div></div>';
+        }).join('');
       $('qsTotal').textContent = '合计金额：¥ ' + fmtNum(currentQuote.total_amount) + ' 元（' + currentQuote.total_days + ' 人天）';
       $('qsCn').textContent = '大写：' + (currentQuote.total_amount_cn || '');
 
@@ -633,7 +810,8 @@
       $('qsViewMeta').innerHTML =
         '<div>客户名称：<b>' + (currentQuote.customer || '（未填写）') + '</b></div>' +
         '<div>报价日期：' + todayStr() + '</div>' +
-        '<div>服务范围：' + currentQuote.requirement + '</div>';
+        '<div>服务范围：' + currentQuote.requirement + '</div>' +
+        (currentQuote.summary ? '<div>方案说明：' + escHtml(currentQuote.summary) + '</div>' : '');
       renderSheetRows($('qsViewTable').querySelector('tbody'), true);
       $('qsViewTotal').textContent = '合计金额：¥ ' + fmtNum(currentQuote.total_amount) + ' 元（' + currentQuote.total_days + ' 人天）';
       $('qsViewCn').textContent = '大写：' + (currentQuote.total_amount_cn || '');
@@ -703,12 +881,34 @@
       rows.push('<Row><Cell></Cell></Row>');
       rows.push('<Row><Cell><Data ss:Type="String">金额大写：' + xmlEsc(currentQuote.total_amount_cn || '') + '</Data></Cell></Row>');
 
+      // 第二个工作表：服务项实施内容与交付物
+      var detailRows = [];
+      detailRows.push('<Row>' +
+        '<Cell><Data ss:Type="String">服务编码</Data></Cell>' +
+        '<Cell><Data ss:Type="String">服务项</Data></Cell>' +
+        '<Cell><Data ss:Type="String">人天</Data></Cell>' +
+        '<Cell><Data ss:Type="String">实施内容</Data></Cell>' +
+        '<Cell><Data ss:Type="String">交付物</Data></Cell>' +
+        '</Row>');
+      currentQuote.items.forEach(function (it) {
+        detailRows.push('<Row>' +
+          '<Cell><Data ss:Type="String">' + xmlEsc(it.code) + '</Data></Cell>' +
+          '<Cell><Data ss:Type="String">' + xmlEsc(it.name) + '</Data></Cell>' +
+          '<Cell><Data ss:Type="Number">' + it.days + '</Data></Cell>' +
+          '<Cell><Data ss:Type="String">' + xmlEsc(it.implementation || '') + '</Data></Cell>' +
+          '<Cell><Data ss:Type="String">' + xmlEsc((it.deliverables || []).join('；')) + '</Data></Cell>' +
+          '</Row>');
+      });
+
       var xml = '<?xml version="1.0"?>' +
         '<?mso-application progid="Excel.Sheet"?>' +
         '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
         'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
         '<Worksheet ss:Name="报价单"><Table>' +
         rows.join('') +
+        '</Table></Worksheet>' +
+        '<Worksheet ss:Name="服务项说明"><Table>' +
+        detailRows.join('') +
         '</Table></Worksheet></Workbook>';
 
       var blob = new Blob(['\ufeff' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
@@ -792,10 +992,242 @@
         });
     }
 
+    // ============ 专家模式（多角色 SwarmFlow） ============
+    var swarmPollTimer = null;
+    var swarmStartedAt = 0;
+
+    function swarmStatusText(s) {
+      if (s === 'complete') return '审核通过';
+      if (s === 'human_review') return '转人工复核';
+      if (s === 'degraded') return '降级完成';
+      if (s === 'error') return '执行失败';
+      return '执行中';
+    }
+
+    function stopSwarmPolling() {
+      if (swarmPollTimer) { clearTimeout(swarmPollTimer); swarmPollTimer = null; }
+    }
+
+    function failSwarm(text) {
+      stopSwarmPolling();
+      $('swarmBtn').disabled = false;
+      $('generateBtn').disabled = false;
+      var msg = $('genMsg');
+      msg.className = 'status-msg error';
+      msg.textContent = '❌ ' + text;
+    }
+
+    function renderSwarmPhases(phases) {
+      var labels = { pending: '待执行', running: '进行中', done: '已完成' };
+      $('swarmPhases').innerHTML = (phases || []).map(function (p) {
+        var lines = (p.summary || []).map(function (s) {
+          return '<div class="ps-line">· ' + escHtml(s) + '</div>';
+        }).join('');
+        return '<div class="swarm-phase ' + p.status + '">' +
+          '<div class="ps-head"><span>' + escHtml(p.title) + '</span>' +
+          '<span class="ps-state">' + (labels[p.status] || p.status) + '</span></div>' +
+          (lines ? '<div class="ps-summary">' + lines + '</div>' : '') +
+          '</div>';
+      }).join('');
+      renderSwarmAnalysis(phases);
+    }
+
+    function renderSwarmAnalysis(phases) {
+      var target = null;
+      (phases || []).forEach(function (p) {
+        if (p.detail && !target) target = p;
+      });
+      var box = $('swarmAnalysis');
+      if (!target) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      var lines = String(target.detail).split('\n').filter(function (s) { return s.trim(); });
+      box.innerHTML = '<h4>' + escHtml(target.title) + ' · 分析结果</h4>' +
+        lines.map(function (line) {
+          var idx = line.indexOf('：');
+          if (idx > 0) {
+            return '<div class="sa-line"><span class="sa-label">' +
+              escHtml(line.slice(0, idx + 1)) + '</span>' + escHtml(line.slice(idx + 1)) + '</div>';
+          }
+          return '<div class="sa-line">' + escHtml(line) + '</div>';
+        }).join('');
+      box.style.display = '';
+    }
+
+    function appendSwarmLog(item) {
+      var box = $('swarmLogs');
+      var row = document.createElement('div');
+      row.className = 'swarm-log ' + (item.kind || '');
+      row.innerHTML = '<span class="t">' + escHtml(item.ts || '') + '</span>' +
+        '<span class="m">' + escHtml(item.message || '') + '</span>';
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderSwarmAudit(result, status) {
+      var audit = result.audit || {};
+      var issues = audit.issues || [];
+      var html = '<div><b>流程状态：</b>' + escHtml(swarmStatusText(status)) +
+        (audit.verdict ? ('  ·  <b>审核结论：</b>' + escHtml(audit.verdict)) : '') +
+        (result.audit_rounds ? ('  ·  审核轮次：' + result.audit_rounds) : '') + '</div>';
+      if (issues.length) {
+        html += '<div style="margin-top:8px"><b>审核问题：</b></div>' +
+          '<ul style="margin:6px 0 0 18px;line-height:1.6">';
+        issues.forEach(function (it) {
+          html += '<li><b>' + escHtml(it.severity || '') + '</b> ' +
+            escHtml(it.detail || '') +
+            (it.fix ? ('；修复方向：' + escHtml(it.fix)) : '') + '</li>';
+        });
+        html += '</ul>';
+      } else {
+        html += '<div style="margin-top:8px;color:var(--color-success)">未发现审核问题</div>';
+      }
+      $('swarmAudit').innerHTML = html;
+    }
+
+    function generateQuoteSwarm() {
+      var requirement = $('requirement').value.trim();
+      var msg = $('genMsg');
+      msg.className = 'status-msg';
+      if (!requirement) {
+        msg.textContent = '❌ 请先输入客户需求';
+        msg.classList.add('error');
+        return;
+      }
+      stopSwarmPolling();
+      $('swarmBtn').disabled = true;
+      $('generateBtn').disabled = true;
+      $('swarmPanel').style.display = '';
+      $('swarmPhases').innerHTML = '';
+      $('swarmAnalysis').style.display = 'none';
+      $('swarmAnalysis').innerHTML = '';
+      $('swarmLogs').innerHTML = '';
+      $('swarmAudit').innerHTML = '';
+      $('swarmHint').textContent = '';
+      msg.textContent = '⏳ 专家模式已启动，正在执行多角色流水线…';
+      msg.classList.add('ok');
+      swarmStartedAt = Date.now();
+
+      fetch('/admin/api/quote/swarm/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requirement: requirement,
+          customer: $('customerName').value.trim()
+        })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.data.error || '启动失败');
+          pollSwarm(res.data.task_id, 0);
+        })
+        .catch(function (err) { failSwarm(err.message); });
+    }
+
+    function pollSwarm(taskId, since) {
+      fetch('/admin/api/quote/swarm/status/' + encodeURIComponent(taskId) + '?since=' + since)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.error) throw new Error(data.error);
+          renderSwarmPhases(data.phases);
+          (data.logs || []).forEach(appendSwarmLog);
+          $('swarmHint').textContent = '已运行 ' + data.elapsed + ' 秒';
+          if (data.finished) { finishSwarm(data); return; }
+          if (Date.now() - swarmStartedAt > 25 * 60 * 1000) {
+            failSwarm('专家模式超时（25 分钟），请稍后重试');
+            return;
+          }
+          swarmPollTimer = setTimeout(function () {
+            pollSwarm(taskId, data.next_index || 0);
+          }, 1500);
+        })
+        .catch(function (err) { failSwarm('状态查询失败：' + err.message); });
+    }
+
+    function finishSwarm(data) {
+      stopSwarmPolling();
+      $('swarmBtn').disabled = false;
+      $('generateBtn').disabled = false;
+      var msg = $('genMsg');
+      var result = data.result;
+      if (data.status === 'error' || !result) {
+        failSwarm(data.error || '专家模式未返回结果');
+        return;
+      }
+      currentQuote = {
+        customer: $('customerName').value.trim(),
+        requirement: $('requirement').value.trim(),
+        plan: result.plan || '',
+        summary: (result.summary ? result.summary + ' ' : '') +
+          '（专家模式 · ' + swarmStatusText(data.status) +
+          (result.audit && result.audit.verdict ? (' · 审核 ' + result.audit.verdict) : '') + '）',
+        items: result.items || [],
+        total_days: result.total_days || 0,
+        total_amount: result.total_amount || 0,
+        total_amount_cn: result.total_amount_cn || '',
+        price_per_day: result.price_per_day || 6000,
+        lite_items: result.lite_items || [],
+        lite_days: result.lite_days || 0,
+        lite_amount: result.lite_amount || 0,
+        lite_amount_cn: result.lite_amount_cn || '',
+        lite_note: result.lite_note || '',
+        scaleNote: result.scale_note || ''
+      };
+      renderQuote(currentQuote);
+      $('resultBlock').style.display = '';
+      renderSwarmAudit(result, data.status);
+      if (data.status === 'complete') {
+        msg.textContent = '✅ 专家模式完成，审核通过';
+        msg.className = 'status-msg ok';
+      } else if (data.status === 'human_review') {
+        msg.textContent = '⚠ 专家模式完成，但审核未通过，需人工复核';
+        msg.className = 'status-msg error';
+      } else {
+        msg.textContent = '⚠ 专家模式完成（降级），请检查审核结论';
+        msg.className = 'status-msg error';
+      }
+      autoSaveQuote(msg);
+    }
+
+    // ============ 选型 → 对比 → 报价 联动（从对比页带入选型结果） ============
+    // 由对比页「带入选型报价」跳转携带参数：?model=<模型>&devices=<机型1,机型2>&cards=<卡数1,卡数2>
+    function applyPresalesTransfer() {
+      var q = new URLSearchParams(window.location.search);
+      var model = (q.get('model') || '').trim();
+      var devStr = (q.get('devices') || '').trim();
+      var cardStr = (q.get('cards') || '').trim();
+      if (!model && !devStr) return;
+      var devices = devStr ? devStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+      var cards = cardStr ? cardStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+      // 预填需求描述
+      var req = $('requirement');
+      var lines = [];
+      if (model) lines.push('目标模型：' + model);
+      if (devices.length) {
+        lines.push('推荐机型：' + devices.map(function (d, i) {
+          var c = cards[i] ? cards[i] + ' 卡' : '';
+          return c ? d + '（' + c + '）' : d;
+        }).join('、'));
+      }
+      if (req && lines.length) {
+        req.value = lines.join('\n') + '\n—— 以下为从「售前选型对比」带入的机型信息，请基于此完善报价 ——';
+      }
+      // 展示来源横幅
+      var banner = $('presalesBanner');
+      if (banner) {
+        banner.innerHTML = '📥 已从「售前选型对比」带入：' + escHtml(lines.join('；')) +
+          '<br><span class="hint">金额由系统按服务目录计算；机型硬件价格请在下方案中人工补充。</span>';
+        banner.style.display = '';
+      }
+    }
+
     // ============ 初始化 ============
     loadConfig();
     loadHistory();
     setupReqFile();
+    applyPresalesTransfer();
   </script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "ascend-presales-requirement": {
+      "command": "/usr/bin/python3.11",
+      "args": ["skills/presales-end2end/mcp_servers/requirement_server.py"],
+      "cwd": ".",
+      "description": "需求解析 Agent：analyze_requirement"
+    },
+    "ascend-presales-proposal": {
+      "command": "/usr/bin/python3.11",
+      "args": ["skills/presales-end2end/mcp_servers/proposal_server.py"],
+      "cwd": ".",
+      "description": "方案生成 Agent：generate_proposal / generate_ppt"
+    },
+    "ascend-presales-quote": {
+      "command": "/usr/bin/python3.11",
+      "args": ["skills/presales-end2end/mcp_servers/quote_server.py"],
+      "cwd": ".",
+      "description": "报价编制 Agent：generate_quote / generate_quote_excel"
+    },
+    "ascend-presales-battlepack": {
+      "command": "/usr/bin/python3.11",
+      "args": ["skills/presales-end2end/mcp_servers/battlepack_server.py"],
+      "cwd": ".",
+      "description": "作战包 Agent：match_battlepack / generate_battlepack"
+    }
+  }
+}

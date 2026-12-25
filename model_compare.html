@@ -81,6 +81,7 @@
     </div>
   </main>
 
+  <script src="js/auth.js"></script>
   <script>
     (function () {
       var wrap = document.querySelector('.cmp-wrap');
@@ -337,6 +338,7 @@
       }
 
       // ===== 主流程 =====
+      function loadPage() {
       Promise.all([loadModels(), loadBenchMeta()])
         .then(function () {
           // 先加载各模型详情规格（来自全球AI大模型对应模型详情页），供规格逐项对比
@@ -381,6 +383,10 @@
           loading.style.display = 'none';
           wrap.innerHTML = '<div class="cmp-error">对比数据加载失败：' + esc(e.message) + '</div>';
         });
+      }
+
+      // 先恢复登录态并安装全局 fetch 拦截器（自动附加 Authorization），再加载数据
+      if (window.Auth && Auth.init) { Auth.init(loadPage); } else { loadPage(); }
     })();
   </script>
 </body>

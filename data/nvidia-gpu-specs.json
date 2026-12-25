@@ -1,0 +1,739 @@
+[
+  {
+    "name": "GB300 NVL72",
+    "source": "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+    "variants": [
+      "GB300 NVL72"
+    ],
+    "specs": {
+      "Configuration": {
+        "GB300 NVL72": "72 NVIDIA Blackwell Ultra GPUs, 36 NVIDIA Grace CPUs"
+      },
+      "NVLink Bandwidth": {
+        "GB300 NVL72": "130 TB/s"
+      },
+      "Fast Memory": {
+        "GB300 NVL72": "37 TB"
+      },
+      "GPU Memory | Bandwidth": {
+        "GB300 NVL72": "20 TB | Up to 576 TB/s"
+      },
+      "CPU Memory | Bandwidth": {
+        "GB300 NVL72": "17 TB LPDDR5X | 14 TB/s"
+      },
+      "CPU Core Count": {
+        "GB300 NVL72": "2,592 Arm Neoverse V2 cores"
+      },
+      "FP4 Tensor Core": {
+        "GB300 NVL72": "1440 | 1080 PFLOPS"
+      },
+      "FP8/FP6 Tensor Core": {
+        "GB300 NVL72": "720 PFLOPS"
+      },
+      "INT8 Tensor Core": {
+        "GB300 NVL72": "24 POPS"
+      },
+      "FP16/BF16 Tensor Core": {
+        "GB300 NVL72": "360 PFLOPS"
+      },
+      "TF32 Tensor Core": {
+        "GB300 NVL72": "180 PFLOPS"
+      },
+      "FP32": {
+        "GB300 NVL72": "6 PFLOPS"
+      },
+      "FP64 / FP64 Tensor Core": {
+        "GB300 NVL72": "100 TFLOPS"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:25"
+  },
+  {
+    "name": "GB200 NVL72",
+    "source": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+    "variants": [
+      "GB200 NVL72",
+      "GB200 Grace Blackwell Superchip"
+    ],
+    "specs": {
+      "Configuration": {
+        "GB200 NVL72": "36 Grace CPU | 72 Blackwell GPUs",
+        "GB200 Grace Blackwell Superchip": "1 Grace CPU | 2 Blackwell GPU"
+      },
+      "NVFP4 Tensor Core": {
+        "GB200 NVL72": "1,440 | 720 PFLOPS",
+        "GB200 Grace Blackwell Superchip": "40 | 20 PFLOPS"
+      },
+      "FP8/FP6 Tensor Core": {
+        "GB200 NVL72": "720 PFLOPS",
+        "GB200 Grace Blackwell Superchip": "20 PFLOPS"
+      },
+      "INT8 Tensor Core": {
+        "GB200 NVL72": "720 POPS",
+        "GB200 Grace Blackwell Superchip": "20 POPS"
+      },
+      "FP16/BF16 Tensor Core": {
+        "GB200 NVL72": "360 PFLOPS",
+        "GB200 Grace Blackwell Superchip": "10 PFLOPS"
+      },
+      "TF32 Tensor Core": {
+        "GB200 NVL72": "180 PFLOPS",
+        "GB200 Grace Blackwell Superchip": "5 PFLOPS"
+      },
+      "FP32": {
+        "GB200 NVL72": "5,760 TFLOPS",
+        "GB200 Grace Blackwell Superchip": "160 TFLOPS"
+      },
+      "FP64 / FP64 Tensor Core": {
+        "GB200 NVL72": "2,880 TFLOPS",
+        "GB200 Grace Blackwell Superchip": "80 TFLOPS"
+      },
+      "GPU Memory | Bandwidth": {
+        "GB200 NVL72": "13.4 TB HBM3E | 576 TB/s",
+        "GB200 Grace Blackwell Superchip": "372 GB HBM3E | 16 TB/s"
+      },
+      "NVLink Bandwidth": {
+        "GB200 NVL72": "130 TB/s",
+        "GB200 Grace Blackwell Superchip": "3.6 TB/s"
+      },
+      "CPU Core Count": {
+        "GB200 NVL72": "2,592 Arm® Neoverse V2 cores",
+        "GB200 Grace Blackwell Superchip": "72 Arm Neoverse V2 cores"
+      },
+      "CPU Memory | Bandwidth": {
+        "GB200 NVL72": "17 TB LPDDR5X | 14 TB/s",
+        "GB200 Grace Blackwell Superchip": "Up to 480 GB LPDDR5X | Up to 512 GB/s"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:29"
+  },
+  {
+    "name": "B200 (HGX)",
+    "source": "https://www.nvidia.com/en-us/data-center/b200/",
+    "variants": [
+      "HGX B300",
+      "HGX B200"
+    ],
+    "specs": {
+      "Form Factor": {
+        "HGX B300": "8x NVIDIA Blackwell Ultra SXM",
+        "HGX B200": "8x NVIDIA Blackwell SXM"
+      },
+      "FP4 Tensor Core": {
+        "HGX B300": "144 PFLOPS | 108 PFLOPS",
+        "HGX B200": "144 PFLOPS | 72 PFLOPS"
+      },
+      "FP8/FP6 Tensor Core": {
+        "HGX B300": "72 PFLOPS",
+        "HGX B200": "72 PFLOPS"
+      },
+      "INT8 Tensor Core": {
+        "HGX B300": "3 POPS",
+        "HGX B200": "72 POPS"
+      },
+      "FP16/BF16 Tensor Core": {
+        "HGX B300": "36 PFLOPS",
+        "HGX B200": "36 PFLOPS"
+      },
+      "TF32 Tensor Core": {
+        "HGX B300": "18 PFLOPS",
+        "HGX B200": "18 PFLOPS"
+      },
+      "FP32": {
+        "HGX B300": "600 TFLOPS",
+        "HGX B200": "600 TFLOPS"
+      },
+      "FP64/FP64 Tensor Core": {
+        "HGX B300": "10 TFLOPS",
+        "HGX B200": "296 TFLOPS"
+      },
+      "Total Memory": {
+        "HGX B300": "2.1 TB",
+        "HGX B200": "1.4 TB"
+      },
+      "NVIDIA NVLink": {
+        "HGX B300": "Fifth generation",
+        "HGX B200": "Fifth generation"
+      },
+      "NVIDIA NVLink Switch™": {
+        "HGX B300": "NVLink 5 Switch",
+        "HGX B200": "NVLink 5 Switch"
+      },
+      "NVLink GPU-to-GPU Bandwidth": {
+        "HGX B300": "1.8 TB/s",
+        "HGX B200": "1.8 TB/s"
+      },
+      "Total NVLink Bandwidth": {
+        "HGX B300": "14.4 TB/s",
+        "HGX B200": "14.4 TB/s"
+      },
+      "Networking Bandwidth": {
+        "HGX B300": "1.6 TB/s",
+        "HGX B200": "0.8 TB/s"
+      },
+      "Attention Performance": {
+        "HGX B300": "2x",
+        "HGX B200": "1x"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:36"
+  },
+  {
+    "name": "H200",
+    "source": "https://www.nvidia.com/en-us/data-center/h200/",
+    "variants": [
+      "H200 SXM",
+      "H200 NVL"
+    ],
+    "specs": {
+      "FP64": {
+        "H200 SXM": "34 TFLOPS",
+        "H200 NVL": "30 TFLOPS"
+      },
+      "FP64 Tensor Core": {
+        "H200 SXM": "67 TFLOPS",
+        "H200 NVL": "60 TFLOPS"
+      },
+      "FP32": {
+        "H200 SXM": "67 TFLOPS",
+        "H200 NVL": "60 TFLOPS"
+      },
+      "TF32 Tensor Core": {
+        "H200 SXM": "989 TFLOPS",
+        "H200 NVL": "835 TFLOPS"
+      },
+      "BFLOAT16 Tensor Core": {
+        "H200 SXM": "1,979 TFLOPS",
+        "H200 NVL": "1,671 TFLOPS"
+      },
+      "FP16 Tensor Core": {
+        "H200 SXM": "1,979 TFLOPS",
+        "H200 NVL": "1,671 TFLOPS"
+      },
+      "FP8 Tensor Core": {
+        "H200 SXM": "3,958 TFLOPS",
+        "H200 NVL": "3,341 TFLOPS"
+      },
+      "INT8 Tensor Core": {
+        "H200 SXM": "3,958 TFLOPS",
+        "H200 NVL": "3,341 TFLOPS"
+      },
+      "GPU Memory": {
+        "H200 SXM": "141GB",
+        "H200 NVL": "141GB"
+      },
+      "GPU Memory Bandwidth": {
+        "H200 SXM": "4.8TB/s",
+        "H200 NVL": "4.8TB/s"
+      },
+      "Decoders": {
+        "H200 SXM": "7 NVDEC / 7 JPEG",
+        "H200 NVL": "7 NVDEC / 7 JPEG"
+      },
+      "Confidential Computing": {
+        "H200 SXM": "Supported",
+        "H200 NVL": "Supported"
+      },
+      "Max Thermal Design Power (TDP)": {
+        "H200 SXM": "Up to 700W (configurable)",
+        "H200 NVL": "Up to 600W (configurable)"
+      },
+      "Multi-Instance GPUs": {
+        "H200 SXM": "Up to 7 MIGs @18GB each",
+        "H200 NVL": "Up to 7 MIGs @16.5GB each"
+      },
+      "Form Factor": {
+        "H200 SXM": "SXM",
+        "H200 NVL": "PCIe / Dual-slot air-cooled"
+      },
+      "Interconnect": {
+        "H200 SXM": "NVIDIA NVLink™: 900GB/s / PCIe Gen5: 128GB/s",
+        "H200 NVL": "2- or 4-way NVIDIA NVLink bridge: / 900GB/s per GPU / PCIe Gen5: 128GB/s"
+      },
+      "Server Options": {
+        "H200 SXM": "NVIDIA HGX™ H200 partner and NVIDIA-Certified Systems™ with 4 or 8 GPUs",
+        "H200 NVL": "NVIDIA MGX™ H200 NVL partner and NVIDIA-Certified Systems with up to 8 GPUs"
+      },
+      "NVIDIA AI Enterprise": {
+        "H200 SXM": "Add-on",
+        "H200 NVL": "Included"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:42"
+  },
+  {
+    "name": "H100",
+    "source": "https://www.nvidia.com/en-us/data-center/h100/",
+    "variants": [
+      "H100 SXM",
+      "H100 NVL"
+    ],
+    "specs": {
+      "FP64": {
+        "H100 SXM": "34 teraFLOPS",
+        "H100 NVL": "30 teraFLOPs"
+      },
+      "FP64 Tensor Core": {
+        "H100 SXM": "67 teraFLOPS",
+        "H100 NVL": "60 teraFLOPs"
+      },
+      "FP32": {
+        "H100 SXM": "67 teraFLOPS",
+        "H100 NVL": "60 teraFLOPs"
+      },
+      "TF32 Tensor Core": {
+        "H100 SXM": "989 teraFLOPS",
+        "H100 NVL": "835 teraFLOPs"
+      },
+      "BFLOAT16 Tensor Core": {
+        "H100 SXM": "1,979 teraFLOPS",
+        "H100 NVL": "1,671 teraFLOPS"
+      },
+      "FP16 Tensor Core": {
+        "H100 SXM": "1,979 teraFLOPS",
+        "H100 NVL": "1,671 teraFLOPS"
+      },
+      "FP8 Tensor Core": {
+        "H100 SXM": "3,958 teraFLOPS",
+        "H100 NVL": "3,341 teraFLOPS"
+      },
+      "INT8 Tensor Core": {
+        "H100 SXM": "3,958 TOPS",
+        "H100 NVL": "3,341 TOPS"
+      },
+      "GPU Memory": {
+        "H100 SXM": "80GB",
+        "H100 NVL": "94GB"
+      },
+      "GPU Memory Bandwidth": {
+        "H100 SXM": "3.35TB/s",
+        "H100 NVL": "3.9TB/s"
+      },
+      "Decoders": {
+        "H100 SXM": "7 NVDEC / 7 JPEG",
+        "H100 NVL": "7 NVDEC / 7 JPEG"
+      },
+      "Max Thermal Design Power (TDP)": {
+        "H100 SXM": "Up to 700W (configurable)",
+        "H100 NVL": "350-400W (configurable)"
+      },
+      "Multi-Instance GPUs": {
+        "H100 SXM": "Up to 7 MIGS @ 10GB each",
+        "H100 NVL": "Up to 7 MIGS @ 12GB each"
+      },
+      "Form Factor": {
+        "H100 SXM": "SXM",
+        "H100 NVL": "PCIe / dual-slot air-cooled"
+      },
+      "Interconnect": {
+        "H100 SXM": "NVIDIA NVLink™: 900GB/s / PCIe Gen5: 128GB/s",
+        "H100 NVL": "NVIDIA NVLink: 600GB/s / PCIe Gen5: 128GB/s"
+      },
+      "Server Options": {
+        "H100 SXM": "NVIDIA HGX H100 Partner and NVIDIA- / Certified Systems with 4 or 8 GPUs / NVIDIA DGX H100 with 8 GPUs",
+        "H100 NVL": "Partner and NVIDIA-Certified Systems with 1–8 GPUs"
+      },
+      "NVIDIA AI Enterprise": {
+        "H100 SXM": "Add-on",
+        "H100 NVL": "Included"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:46"
+  },
+  {
+    "name": "A100",
+    "source": "https://www.nvidia.com/en-us/data-center/a100/",
+    "variants": [
+      "A100 80GB PCIe",
+      "A100 80GB SXM"
+    ],
+    "specs": {
+      "FP64": {
+        "A100 80GB PCIe": "9.7 TFLOPS"
+      },
+      "FP64 Tensor Core": {
+        "A100 80GB PCIe": "19.5 TFLOPS"
+      },
+      "FP32": {
+        "A100 80GB PCIe": "19.5 TFLOPS"
+      },
+      "Tensor Float 32 (TF32)": {
+        "A100 80GB PCIe": "156 TFLOPS | 312 TFLOPS*"
+      },
+      "BFLOAT16 Tensor Core": {
+        "A100 80GB PCIe": "312 TFLOPS | 624 TFLOPS*"
+      },
+      "FP16 Tensor Core": {
+        "A100 80GB PCIe": "312 TFLOPS | 624 TFLOPS*"
+      },
+      "INT8 Tensor Core": {
+        "A100 80GB PCIe": "624 TOPS | 1248 TOPS*"
+      },
+      "GPU Memory": {
+        "A100 80GB PCIe": "80GB HBM2e",
+        "A100 80GB SXM": "80GB HBM2e"
+      },
+      "GPU Memory Bandwidth": {
+        "A100 80GB PCIe": "1,935 GB/s",
+        "A100 80GB SXM": "2,039 GB/s"
+      },
+      "Max Thermal Design Power (TDP)": {
+        "A100 80GB PCIe": "300W",
+        "A100 80GB SXM": "400W ***"
+      },
+      "Multi-Instance GPU": {
+        "A100 80GB PCIe": "Up to 7 MIGs @ 10GB",
+        "A100 80GB SXM": "Up to 7 MIGs @ 10GB"
+      },
+      "Form Factor": {
+        "A100 80GB PCIe": "PCIe / Dual-slot air-cooled or single-slot liquid-cooled",
+        "A100 80GB SXM": "SXM"
+      },
+      "Interconnect": {
+        "A100 80GB PCIe": "NVIDIA NVLink Bridge / for 2 GPUs: 600 GB/s ** / PCIe Gen4: 64 GB/s",
+        "A100 80GB SXM": "NVLink: 600 GB/s / PCIe Gen4: 64 GB/s"
+      },
+      "Server Options": {
+        "A100 80GB PCIe": "Partner and NVIDIA-Certified Systems™ with 1-8 GPUs",
+        "A100 80GB SXM": "NVIDIA HGX™ A100-Partner and NVIDIA-Certified Systems with 4,8, or 16 GPUs NVIDIA DGX™ A100 with 8 GPUs"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:49:52"
+  },
+  {
+    "name": "L40S",
+    "source": "https://www.nvidia.com/en-us/data-center/l40s/",
+    "variants": [
+      "L40S"
+    ],
+    "specs": {
+      "GPU Architecture": {
+        "L40S": "NVIDIA Ada Lovelace architecture"
+      },
+      "GPU Memory": {
+        "L40S": "48GB GDDR6 with ECC"
+      },
+      "Memory Bandwidth": {
+        "L40S": "864GB/s"
+      },
+      "Interconnect Interface": {
+        "L40S": "PCIe Gen4 x16: 64GB/s bidirectional"
+      },
+      "NVIDIA Ada Lovelace Architecture-Based CUDA® Cores": {
+        "L40S": "18,176"
+      },
+      "NVIDIA Third-Generation RT Cores": {
+        "L40S": "142"
+      },
+      "NVIDIA Fourth-Generation Tensor Cores": {
+        "L40S": "568"
+      },
+      "RT Core Performance TFLOPS": {
+        "L40S": "212"
+      },
+      "FP32 TFLOPS": {
+        "L40S": "91.6"
+      },
+      "TF32 Tensor Core TFLOPS": {
+        "L40S": "183 I 366*"
+      },
+      "BFLOAT16 Tensor Core TFLOPS": {
+        "L40S": "362.05 I 733*"
+      },
+      "FP16 Tensor Core": {
+        "L40S": "362.05 I 733*"
+      },
+      "FP8 Tensor Core": {
+        "L40S": "733 I 1,466*"
+      },
+      "Peak INT8 Tensor TOPS / Peak INT4 Tensor TOPS": {
+        "L40S": "733 I 1,466* / 733 I 1,466*"
+      },
+      "Form Factor": {
+        "L40S": "4.4\" (H) x 10.5\" (L), dual slot"
+      },
+      "Display Ports": {
+        "L40S": "4x DisplayPort 1.4a"
+      },
+      "Max Power Consumption": {
+        "L40S": "350W"
+      },
+      "Power Connector": {
+        "L40S": "16-pin"
+      },
+      "Thermal": {
+        "L40S": "Passive"
+      },
+      "Virtual GPU (vGPU) Software Support": {
+        "L40S": "Yes"
+      },
+      "vGPU Profiles Supported": {
+        "L40S": "See virtual GPU licensing guide"
+      },
+      "NVENC I NVDEC": {
+        "L40S": "3x l 3x (includes AV1 encode and decode)"
+      },
+      "Secure Boot With Root of Trust": {
+        "L40S": "Yes"
+      },
+      "NEBS Ready": {
+        "L40S": "Level 3"
+      },
+      "Multi-Instance GPU (MIG) Support": {
+        "L40S": "No"
+      },
+      "NVIDIA® NVLink® Support": {
+        "L40S": "No"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:25"
+  },
+  {
+    "name": "L4",
+    "source": "https://www.nvidia.com/en-us/data-center/l4/",
+    "variants": [
+      "L4"
+    ],
+    "specs": {
+      "Form Factor": {
+        "L4": "L4"
+      },
+      "FP32": {
+        "L4": "30.3 teraFLOPs"
+      },
+      "TF32 Tensor Core": {
+        "L4": "120 teraFLOPS*"
+      },
+      "FP16 Tensor Core": {
+        "L4": "242 teraFLOPS*"
+      },
+      "BFLOAT16 Tensor Core": {
+        "L4": "242 teraFLOPS*"
+      },
+      "FP8 Tensor Core": {
+        "L4": "485 teraFLOPs*"
+      },
+      "INT8 Tensor Core": {
+        "L4": "485 TOPs*"
+      },
+      "GPU memory": {
+        "L4": "24GB"
+      },
+      "GPU memory bandwidth": {
+        "L4": "300GB/s"
+      },
+      "NVENC | NVDEC | JPEG decoders": {
+        "L4": "2 | 4 | 4"
+      },
+      "Max thermal design power (TDP)": {
+        "L4": "72W"
+      },
+      "Form factor": {
+        "L4": "1-slot low-profile, PCIe"
+      },
+      "Interconnect": {
+        "L4": "PCIe Gen4 x16 64GB/s"
+      },
+      "Server options": {
+        "L4": "Partner and NVIDIA-Certified Systems with 1–8 GPUs"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:29"
+  },
+  {
+    "name": "RTX PRO 6000 Blackwell 服务器版",
+    "source": "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/",
+    "variants": [
+      "RTX PRO 6000 Blackwell 服务器版"
+    ],
+    "specs": {
+      "GPU Architecture": {
+        "RTX PRO 6000 Blackwell 服务器版": "NVIDIA Blackwell Architecture"
+      },
+      "CUDA Parallel Processing Cores": {
+        "RTX PRO 6000 Blackwell 服务器版": "24,064"
+      },
+      "NVIDIA RT Cores": {
+        "RTX PRO 6000 Blackwell 服务器版": "188 (4th Gen)"
+      },
+      "FP4 Tensor Core": {
+        "RTX PRO 6000 Blackwell 服务器版": "4 PFLOPS"
+      },
+      "FP8 Tensor Core": {
+        "RTX PRO 6000 Blackwell 服务器版": "2 PFLOPS"
+      },
+      "FP16 | BF16 Tensor Core": {
+        "RTX PRO 6000 Blackwell 服务器版": "1 PFLOP"
+      },
+      "TF32 Tensor Core": {
+        "RTX PRO 6000 Blackwell 服务器版": "234 TFLOPS"
+      },
+      "Single-Precision Performance (FP32)": {
+        "RTX PRO 6000 Blackwell 服务器版": "120 TFLOPS"
+      },
+      "Peak RT Core Performance": {
+        "RTX PRO 6000 Blackwell 服务器版": "355 TFLOPS"
+      },
+      "GPU Memory": {
+        "RTX PRO 6000 Blackwell 服务器版": "96 GB GDDR7"
+      },
+      "Memory Interface": {
+        "RTX PRO 6000 Blackwell 服务器版": "512-bit"
+      },
+      "Memory Bandwidth": {
+        "RTX PRO 6000 Blackwell 服务器版": "1597 GB/s"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:34"
+  },
+  {
+    "name": "DGX B300",
+    "source": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+    "variants": [
+      "DGX B300"
+    ],
+    "specs": {
+      "GPUs": {
+        "DGX B300": "8x NVIDIA Blackwell Ultra SXM"
+      },
+      "CPU": {
+        "DGX B300": "Intel® Xeon® 6776P Processors"
+      },
+      "Total GPU Memory": {
+        "DGX B300": "2.1 TB"
+      },
+      "Performance": {
+        "DGX B300": "FP4 Tensor Core: 144 PFLOPS | 108 PFLOPS* / FP8 Tensor Core: 72 PFLOPS**"
+      },
+      "NVIDIA NVLink™ Switch System": {
+        "DGX B300": "2x"
+      },
+      "NVIDIA NVLink Bandwidth": {
+        "DGX B300": "14.4 TB/s aggregate bandwidth"
+      },
+      "Networking": {
+        "DGX B300": "8x OSFP ports serving 8x single-port NVIDIA ConnectX-8 VPI Up to 800 Gb/s NVIDIA InfiniBand/Ethernet 2x dual-port QSFP112 NVIDIA BlueField-3 DPU Up to 400 Gb/s NVIDIA InfiniBand/Ethernet"
+      },
+      "Management Network": {
+        "DGX B300": "1GbE onboard NIC with RJ45 / 1GbE RJ45 Host baseboard management controller (BMC)"
+      },
+      "Storage": {
+        "DGX B300": "OS: 2x 1.9 TB NVMe M.2 / Internal storage: 8x 3.84 TB NVMe E1.S"
+      },
+      "Power Consumption": {
+        "DGX B300": "~14 kW"
+      },
+      "Software": {
+        "DGX B300": "NVIDIA DGX OS (Included) / NVIDIA AI Enterprise (Recommended) / NVIDIA Mission Control (Recommended) / / Supports Red Hat Enterprise Linux/Rocky/Ubuntu"
+      },
+      "Rack Units": {
+        "DGX B300": "10U"
+      },
+      "Support": {
+        "DGX B300": "Three-year business-standard support"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:41"
+  },
+  {
+    "name": "DGX B200",
+    "source": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+    "variants": [
+      "DGX B200"
+    ],
+    "specs": {
+      "GPU": {
+        "DGX B200": "8x NVIDIA Blackwell GPUs"
+      },
+      "GPU Memory": {
+        "DGX B200": "1,440 GB total, 64 TB/s HBM3e bandwidth"
+      },
+      "Performance": {
+        "DGX B200": "FP4 Tensor Core: 144 PFLOPS | 72 PFLOPS* / FP8 Tensor Core: 72 PFLOPS**"
+      },
+      "NVIDIA NVSwitch": {
+        "DGX B200": "2x"
+      },
+      "NVIDIA NVLink Bandwidth": {
+        "DGX B200": "14.4 TB/s aggregate bandwidth"
+      },
+      "System Power Usage": {
+        "DGX B200": "~14.3 kW max"
+      },
+      "CPU": {
+        "DGX B200": "2 Intel® Xeon® Platinum 8570 Processors / 112 Cores total, 2.1 GHz (Base), / 4 GHz (Max Boost)"
+      },
+      "System Memory": {
+        "DGX B200": "2 TB, configurable to 4 TB"
+      },
+      "Networking": {
+        "DGX B200": "4x OSFP ports serving 8x single-port NVIDIA ConnectX-7 VPI Up to 400 Gb/s NVIDIA InfiniBand/Ethernet 2x dual-port QSFP112 NVIDIA BlueField-3 DPU Up to 400 Gb/s NVIDIA InfiniBand/Ethernet"
+      },
+      "Management Network": {
+        "DGX B200": "10 Gb/s onboard NIC with RJ45 / 100 Gb/s dual-port ethernet NIC / Host baseboard management controller (BMC) with RJ45"
+      },
+      "Storage": {
+        "DGX B200": "OS: 2x 1.9 TB NVMe M.2 / Internal storage: 8x 3.84 TB NVMe U.2"
+      },
+      "Software": {
+        "DGX B200": "NVIDIA DGX OS / Ubuntu (Included) / NVIDIA AI Enterprise (Recommended) / NVIDIA Mission Control (Recommended)"
+      },
+      "Rack Units (RU)": {
+        "DGX B200": "10 RU"
+      },
+      "System Dimensions": {
+        "DGX B200": "Height: 17.5 in (444 mm) / Width: 19.0 in (482.2 mm) / Length: 35.3 in (897.1 mm)"
+      },
+      "Operating Temperature": {
+        "DGX B200": "10-35°C (50-90°F)"
+      },
+      "Enterprise Support": {
+        "DGX B200": "Three-year Enterprise Business-Standard Support"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:45"
+  },
+  {
+    "name": "RTX A5500",
+    "source": "https://www.nvidia.com/en-us/products/workstations/rtx-a5500/",
+    "variants": [
+      "RTX A5500"
+    ],
+    "specs": {
+      "GPU Features": {
+        "RTX A5500": "NVIDIA RTX A5500"
+      },
+      "GPU Memory": {
+        "RTX A5500": "24GB GDDR6 with error correction code (ECC)"
+      },
+      "Display Ports": {
+        "RTX A5500": "4x DisplayPort 1.4*"
+      },
+      "Max Power Consumption": {
+        "RTX A5500": "230 W"
+      },
+      "Graphics Bus": {
+        "RTX A5500": "PCIe Gen 4 x 16"
+      },
+      "Form Factor": {
+        "RTX A5500": "4.4” (H) x 10.5” (L) Dual Slot"
+      },
+      "Thermal": {
+        "RTX A5500": "Active"
+      },
+      "NVLink": {
+        "RTX A5500": "2-way low profile (2-slot and 3-slot bridges)"
+      },
+      "Virtual GPU (vGPU) Software Support": {
+        "RTX A5500": "NVIDIA Virtual PC (vPC) and Virtual Applications (vApps), NVIDIA RTX vWS"
+      },
+      "vGPU Profiles Supported": {
+        "RTX A5500": "See the Virtual GPU Licensing Guide"
+      },
+      "VR Ready": {
+        "RTX A5500": "Yes"
+      }
+    },
+    "fetchedAt": "2026-11-05 16:50:50"
+  }
+]

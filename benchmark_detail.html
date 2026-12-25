@@ -119,6 +119,7 @@
     <div class="detail-loading" id="detailLoading">正在加载评测基准详情...</div>
   </main>
 
+  <script src="js/auth.js"></script>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -165,6 +166,7 @@
         });
       }
 
+      function loadPage() {
       fetch('/admin/api/benchmarks/detail/' + encodeURIComponent(code))
         .then(function (r) {
           if (!r.ok) return r.json().then(function (e) { throw new Error(e.error || ('HTTP ' + r.status)); });
@@ -249,6 +251,10 @@
           loading.style.display = 'none';
           content.innerHTML = '<div class="detail-error">内容加载失败：' + esc(e.message) + '</div>';
         });
+      }
+
+      // 先恢复登录态并安装全局 fetch 拦截器（自动附加 Authorization），再加载数据
+      if (window.Auth && Auth.init) { Auth.init(loadPage); } else { loadPage(); }
     })();
   </script>
 </body>
