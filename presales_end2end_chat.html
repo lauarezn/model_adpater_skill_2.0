@@ -430,13 +430,6 @@ function renderDeploymentConclusion(conclusion, matching) {
     html += '<table class="model-table"><thead><tr><th>业务场景</th><th>推荐模型</th><th>部署参考</th></tr></thead><tbody>';
     models.forEach(m => {
       const adaptStatus = m.adapt_status || (m.matched ? 'matched' : (m.requested_as ? 'unmatched' : 'recommended'));
-      let adaptLabel = '场景推荐';
-      if (adaptStatus === 'matched') adaptLabel = '✅ 已适配';
-      else if (adaptStatus === 'unmatched') adaptLabel = '❌ 未适配';
-      const knownName = (adaptStatus === 'recommended' && !m.requested_as) ? '未指定模型' : (m.name || '');
-      const reqModel = m.requested_as || (knownName !== '未指定模型' ? knownName : '');
-
-      // 业务场景：匹配的业务场景 + 模型角色 + 需求模型 + 适配状态/参数/框架
       const defaultSceneByRole = {
         '主推理模型': '智能问答/通用对话',
         '推理模型': '推理',
@@ -449,41 +442,30 @@ function renderDeploymentConclusion(conclusion, matching) {
       };
       const businessScene = (m.scenario || '').trim() || srFallback || defaultSceneByRole[m.role] || '通用对话';
       let scenarioCell = `<strong>${escapeHtml(businessScene)}</strong>`;
-      if (m.role) scenarioCell += `<div class="model-sub">模型角色：${escapeHtml(m.role)}</div>`;
-      scenarioCell += `<div class="model-sub">${reqModel ? '需求模型：' + escapeHtml(reqModel) : '需求未指定模型，按场景推荐'}</div>`;
-      const meta = [adaptLabel];
-      if (m.parameters) meta.push('参数量 ' + m.parameters);
-      if (m.framework) meta.push(m.framework);
-      scenarioCell += `<div class="model-sub">${escapeHtml(meta.join(' · '))}</div>`;
+      if (m.role) scenarioCell += `<div class="model-sub">${escapeHtml(m.role)}</div>`;
 
-      // 推荐模型 / 部署参考
       let recCell = '—';
       let refCell = '—';
       if (Array.isArray(m.recommended_model_details) && m.recommended_model_details.length) {
-        recCell = m.recommended_model_details.map(r => {
-          const roleTxt = r.role ? ` <span class="model-sub">${escapeHtml(r.role)}</span>` : '';
-          return `<div>${modelLink(r.name || '', r.name || '')}${roleTxt}</div>`;
-        }).join('');
+        recCell = m.recommended_model_details.map(r => modelLink(r.name || '', r.name || '')).join('<div></div>');
         refCell = m.recommended_model_details.map(r => {
-          const doc = r.doc_url
-            ? matchLink(r.doc_url, '📄 ' + (r.name || '') + ' 部署文档')
-            : '<span style="color:var(--color-text-secondary);">暂无部署文档</span>';
-          const br = r.brief ? `<div class="model-sub">${escapeHtml(r.brief)}</div>` : '';
-          return `<div>${doc}${br}</div>`;
-        }).join('');
+          const brief = r.brief ? ` title="${escapeHtml(r.brief)}"` : '';
+          return r.doc_url
+            ? matchLink(r.doc_url, '📄 部署文档')
+            : `<span style="color:var(--color-text-secondary);"${brief}>暂无部署文档</span>`;
+        }).join('<div></div>');
       } else if (Array.isArray(m.recommended_models) && m.recommended_models.length) {
         recCell = m.recommended_models.map(n => modelLink(n, n)).join('、');
-        refCell = m.doc_url ? matchLink(m.doc_url, '📄 部署文档') : '暂无部署文档';
-        if (m.brief) refCell += `<div class="match-reason">${escapeHtml(m.brief)}</div>`;
+        const brief = m.brief ? ` title="${escapeHtml(m.brief)}"` : '';
+        refCell = m.doc_url ? matchLink(m.doc_url, '📄 部署文档') : `<span style="color:var(--color-text-secondary);"${brief}>暂无部署文档</span>`;
       } else if (adaptStatus === 'unmatched') {
-        recCell = '暂无匹配推荐，建议补充业务场景或安排适配评估';
+        recCell = '暂无匹配推荐';
         refCell = m.doc_url ? matchLink(m.doc_url, '📄 部署文档') : '暂无部署文档';
       } else {
         recCell = modelLink(m.name || '', m.name || '—');
         refCell = m.doc_url
           ? matchLink(m.doc_url, '📄 部署文档')
           : '<span style="color:var(--color-text-secondary);">暂无部署文档</span>';
-        if (m.brief) refCell += `<div class="match-reason">${escapeHtml(m.brief)}</div>`;
       }
 
       html += '<tr>';

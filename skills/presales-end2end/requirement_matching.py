@@ -2470,22 +2470,27 @@ def build_deployment_conclusion(requirements, card, requirement_text,
     if not models:
         recs = [r for r in sr.get('recommendations') or [] if isinstance(r, dict)]
         if recs:
-            rec = recs[0]
             scenario_fallback = True
-            fallback_role = _model_role('', rec, 0)
-            models.append({
-                'name': _as_text(rec.get('name')),
-                'requested_as': '',
-                'role': fallback_role,
-                'scenario': _scenario_for_role(fallback_role, rec),
-                'matched': False,
-                'framework': _model_framework(rec),
-                'parameters': _model_parameters('', rec),
-                'doc_url': _as_text(rec.get('doc_url')),
-                'brief': _deployment_model_brief(rec, True),
-                'instances': 1,
-                'source': 'data/models.json',
-            })
+            for rec in recs[:5]:
+                rec_name = _as_text(rec.get('name'))
+                rec_key = _norm(rec_name)
+                if not rec_name or not rec_key or rec_key in seen:
+                    continue
+                seen.add(rec_key)
+                fallback_role = _as_text(rec.get('role')) or _model_role('', rec, len(models))
+                models.append({
+                    'name': rec_name,
+                    'requested_as': '',
+                    'role': fallback_role,
+                    'scenario': _as_text(rec.get('scenario')) or _scenario_for_role(fallback_role, rec),
+                    'matched': False,
+                    'framework': _model_framework(rec),
+                    'parameters': _model_parameters('', rec),
+                    'doc_url': _as_text(rec.get('doc_url')),
+                    'brief': _deployment_model_brief(rec, True),
+                    'instances': 1,
+                    'source': 'data/models.json',
+                })
             assumptions.append('需求未明确模型，暂以场景推荐候选模型作为起步建议，需客户确认')
         else:
             assumptions.append('需求未明确模型且未检索到场景推荐模型，暂无法确定部署模型')

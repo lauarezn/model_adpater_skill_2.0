@@ -404,6 +404,163 @@ def _llm_match_scenarios(requirement_text: str, card: dict, requirements: dict,
     return out
 
 
+def _llm_recommend_models(requirement_text: str, requirements: dict, scenarios: list,
+                          matching: dict, call_llm_fn, cfg: dict) -> list:
+    """调用大模型基于业务场景从昇腾模型适配清单候选中做模型选型推荐。"""
+    sr = matching.get('scenario_recommendations') or {}
+    mm = matching.get('model_matches') or {}
+    candidates = []
+    seen = set()
+
+    def _add_candidate(rec, default_role='主推理模型'):
+        if not isinstance(rec, dict):
+            return
+        name = _as_text(rec.get('name'))
+        if not name:
+            return
+        key = re.sub(r'[^a-z0-9\u4e00-\u9fa5]+', '', name.lower())
+        if not key or key in seen:
+            return
+        seen.add(key)
+        candidates.append({
+            'name': name,
+            'role': _as_text(rec.get('role')) or default_role,
+            'scenario': _as_text(rec.get('scenario')),
+            'developer': _as_text(rec.get('developer')),
+            'support_level': _as_text(rec.get('support_level') or rec.get('supportLevel')),
+            'recommended_hardware': _as_text(rec.get('recommended_hardware') or rec.get('recommendedHardware')),
+            'parameters': _as_text(rec.get('parameters')),
+            'framework': _as_text(rec.get('framework')),
+            'doc_url': _as_text(rec.get('doc_url') or rec.get('docUrl')),
+        })
+
+    for rec in sr.get('recommendations') or []:
+        _add_candidate(rec)
+    for rec in mm.get('candidates') or []:
+        _add_candidate(rec)
+    if not candidates:
+        return []
+
+    scenario_list = [_as_text(x) for x in (scenarios or []) if _as_text(x)]
+    if not scenario_list:
+        scenario_list = [_as_text(x) for x in (sr.get('canonical_scenarios') or []) if _as_text(x)]
+    scenario_text = '、'.join(dict.fromkeys(scenario_list)) or '待识别'
+
+    cand_lines = []
+    for i, c in enumerate(candidates[:40], 1):
+        parts = [c['name']]
+        if c['role']:
+            parts.append('角色:' + c['role'])
+        if c['scenario']:
+            parts.append('适配场景:' + c['scenario'])
+        if c['support_level']:
+            parts.append('适配状态:' + c['support_level'])
+        if c['recommended_hardware']:
+            parts.append('推荐硬件:' + c['recommended_hardware'])
+        cand_lines.append(f'{i}. ' + ' | '.join(parts))
+
+    req_excerpt = (requirement_text or '')[:3000]
+    user_prompt = (
+        '【业务场景】' + scenario_text + '\n\n'
+        '【需求原文】\n' + req_excerpt + '\n\n'
+        '【候选模型（来自昇腾模型适配清单，只能从中选择）】\n' + '\n'.join(cand_lines)
+    )
+    system_prompt = (
+        '你是昇腾AI使能服务的售前模型选型专家。请根据业务场景和需求，从候选模型中为每个业务场景／模型角色'
+        '选择最合适的部署模型，并说明推荐理由。\n'
+        '规则：\n'
+        '1. 只能从候选模型列表中选择，模型名称必须与列表完全一致；\n'
+        '2. 针对不同业务场景分别选型，同一模型可用于多个场景，但需按场景说明理由；\n'
+        '3. 多角色场景按角色分别选型（如知识库/RAG 需主推理、向量化、重排模型，文档处理需 OCR 与主推理模型）；\n'
+        '4. 优先选择适配状态为已支持/已适配、推理框架优先 vLLM 的模型；\n'
+        '5. 最多输出 8 条推荐；若业务场景未明确，可结合需求用途给出主推理推荐；\n'
+        '6. 只输出一个 JSON 对象，不要输出 Markdown 代码块或解释文字。\n'
+        '输出格式：{"recommendations":[{"scenario":"业务场景","role":"模型角色","model":"候选模型名","reason":"推荐理由"}]}'
+    )
+    try:
+        result = call_llm_fn(system_prompt, user_prompt, cfg)
+    except Exception:
+        return []
+    if not isinstance(result, dict):
+        return []
+    raw_items = result.get('recommendations')
+    if not isinstance(raw_items, list):
+        return []
+
+    # 加载适配清单用于兜底匹配LLM选出的模型全称
+    models_index = {}
+    try:
+        models_data = json.loads((BASE_DIR_DEFAULT / 'data' / 'models.json').read_text(encoding='utf-8'))
+        for m in models_data if isinstance(models_data, list) else []:
+            if isinstance(m, dict) and m.get('name'):
+                key = re.sub(r'[^a-z0-9\u4e00-\u9fa5]+', '', str(m['name']).lower())
+                models_index.setdefault(key, m)
+    except Exception:
+        models_index = {}
+
+    by_key = {}
+    for c in candidates:
+        by_key[re.sub(r'[^a-z0-9\u4e00-\u9fa5]+', '', c['name'].lower())] = c
+
+    out = []
+    seen_out = set()
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        name = _as_text(item.get('model') or item.get('name'))
+        if not name:
+            continue
+        key = re.sub(r'[^a-z0-9\u4e00-\u9fa5]+', '', name.lower())
+        cand = by_key.get(key)
+        if not cand:
+            raw_model = models_index.get(key)
+            if raw_model:
+                cand = {
+                    'name': _as_text(raw_model.get('name')),
+                    'role': _as_text(item.get('role')) or '主推理模型',
+                    'scenario': _as_text(item.get('scenario')),
+                    'developer': _as_text(raw_model.get('developer')),
+                    'support_level': _as_text(raw_model.get('supportLevel')),
+                    'recommended_hardware': _as_text(raw_model.get('recommendedHardware')),
+                    'parameters': _as_text(raw_model.get('parameters')),
+                    'framework': _as_text(raw_model.get('framework')),
+                    'doc_url': _as_text(raw_model.get('docUrl')),
+                }
+            else:
+                continue
+        scenario_val = _as_text(item.get('scenario')) or scenario_text
+        out_key = (key, scenario_val)
+        if out_key in seen_out:
+            continue
+        seen_out.add(out_key)
+        role_val = _as_text(item.get('role')) or cand.get('role') or '主推理模型'
+        reason = _as_text(item.get('reason'))
+        out.append({
+            'id': '',
+            'name': cand['name'],
+            'category': '',
+            'developer': cand.get('developer') or '',
+            'parameters': cand.get('parameters') or '',
+            'architecture': '',
+            'support_level': cand.get('support_level') or '',
+            'framework': cand.get('framework') or '',
+            'min_hardware': '',
+            'recommended_hardware': cand.get('recommended_hardware') or '',
+            'cann_version': '',
+            'inference_perf': '',
+            'tags': [],
+            'doc_url': cand.get('doc_url') or '',
+            'source': 'data/models.json',
+            'match_type': 'llm',
+            'reasons': [reason] if reason else ['大模型基于业务场景选型推荐'],
+            'role': role_val,
+            'scenario': scenario_val,
+        })
+        if len(out) >= 8:
+            break
+    return out
+
+
 def analyze_requirement(requirement_text: str, call_llm_fn, cfg: dict) -> dict:
     """解析客户需求，输出结构化需求卡片（含摘要与意图识别）
 
@@ -566,6 +723,25 @@ def analyze_requirement(requirement_text: str, call_llm_fn, cfg: dict) -> dict:
         requirements['scenario_source'] = 'llm'
     matching = requirement_matching.match_all(
         requirements, base_card, requirement_text, base_dir=str(BASE_DIR_DEFAULT))
+    # 使用大模型基于业务场景做模型选型推荐，并据此刷新场景推荐与部署结论
+    llm_recs = _llm_recommend_models(
+        requirement_text, requirements, llm_scenarios or requirements.get('scenario'),
+        matching, call_llm_fn, cfg)
+    if llm_recs:
+        sr = matching.get('scenario_recommendations') or {}
+        sr['recommendations'] = llm_recs
+        sr['note'] = '由大模型结合业务场景与需求，从昇腾模型适配清单候选中完成选型推荐'
+        sr['llm_used'] = True
+        matching['scenario_recommendations'] = sr
+        try:
+            matching['deployment_conclusion'] = requirement_matching.build_deployment_conclusion(
+                requirements, base_card, requirement_text,
+                matching.get('hardware_matches') or {},
+                matching.get('model_matches') or {},
+                sr, matching.get('performance_data') or {},
+                base_dir=str(BASE_DIR_DEFAULT))
+        except Exception:
+            pass
 
     base_card['project'] = {
         'name': requirements.get('project_name') or '',
