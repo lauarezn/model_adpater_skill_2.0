@@ -55,7 +55,3 @@ deploy/openresty/*_temp/
 
 # Locally cloned third-party project (not part of this repo)
 Yuxi/
-
-# msmodeling profiling CSVs are Git LFS pointers without local objects
-msmodeling/tensor_cast/performance_model/profiling_database/**/*.csv
-msmodeling/docs/perf_database/forward_pass_traces/**/*.csv
